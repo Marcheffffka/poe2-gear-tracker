@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -48,6 +48,20 @@ textarea{width:100%;min-height:90px;background:#0b0907;border:1px solid var(--li
 #delf[open]{animation:pop .16s ease-out}
 @keyframes pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){#delf[open]{animation:none}}
+#setf{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:22px;width:min(480px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#setf::backdrop{background:rgba(5,4,3,.72);backdrop-filter:blur(2px)}
+#setf[open]{animation:pop .16s ease-out}
+@media(prefers-reduced-motion:reduce){#setf[open]{animation:none}}
+#setf h2{margin:0 0 6px;font-size:20px}
+#setf .msg{margin:0 0 12px}
+#setf .fg{margin:16px 0 4px}
+#setf .shopt{margin:0;min-height:40px}
+.sgrid{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center}
+.sgrid label{color:var(--dim);font-size:14px}
+.sgrid select{min-height:40px;padding:6px 8px}
+@media(max-width:420px){.sgrid{grid-template-columns:1fr}}
+#setf .setclose{justify-content:flex-end;margin-top:14px}
+#setb span{font-size:16px}
 #shf{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:22px;width:min(520px,calc(100vw - 32px));box-shadow:0 20px 60px rgba(0,0,0,.6)}
 #shf::backdrop{background:rgba(5,4,3,.72);backdrop-filter:blur(2px)}
 #shf[open]{animation:pop .16s ease-out}
@@ -176,6 +190,7 @@ label.frow{grid-template-columns:22px minmax(0,1fr)}
         <button role="menuitem" id="del" tabindex="-1" class="danger">Delete…</button>
       </div>
     </div>
+    <button id="setb" aria-haspopup="dialog" title="Settings"><span aria-hidden="true">⚙</span> Settings</button>
     <button id="newb" class="pri">Import build</button>
   </div>
   <div class="bar trset">
@@ -192,6 +207,31 @@ label.frow{grid-template-columns:22px minmax(0,1fr)}
   <h2 id="delt">Delete build?</h2>
   <p id="delq"><b>“<span id="dname"></span>”</b> and its bought ticks will be removed. This can't be undone.</p>
   <div class="bar"><button type="button" id="dno">Cancel</button><button type="button" id="dyes" class="danger">Delete build</button><span id="delmsg" class="msg"></span></div>
+</dialog>
+
+<dialog id="setf" aria-labelledby="sett">
+  <h2 id="sett">Settings</h2>
+  <p class="msg">Defaults for trade searches. They apply to every item, except filters you changed on that item yourself.</p>
+  <div class="sgrid">
+    <label for="s_min">Default minimum</label>
+    <select id="s_min"><option value="100">100% of my roll</option><option value="95">95% of my roll</option><option value="90">90% of my roll</option><option value="85">85% of my roll</option><option value="80">80% of my roll</option><option value="75">75% of my roll</option><option value="70">70% of my roll</option><option value="60">60% of my roll</option><option value="50">50% of my roll</option><option value="0">No minimum</option></select>
+    <label for="s_max">Default maximum</label>
+    <select id="s_max"><option value="0">No maximum</option><option value="110">110% of my roll</option><option value="120">120% of my roll</option><option value="130">130% of my roll</option><option value="150">150% of my roll</option><option value="200">200% of my roll</option></select>
+    <label for="s_corr">Corrupted filter</label>
+    <select id="s_corr"><option value="off">Off</option><option value="match">On, matching the item</option></select>
+  </div>
+  <p class="fg">Ticked by default on rare items</p>
+  <label class="shopt"><input type="checkbox" id="s_base"><span>Search by base type</span></label>
+  <label class="shopt"><input type="checkbox" id="s_totals"><span>Totals (resistances, attributes…)</span></label>
+  <label class="shopt"><input type="checkbox" id="s_explicit"><span>Explicit mods</span></label>
+  <label class="shopt"><input type="checkbox" id="s_implicit"><span>Implicit mods</span></label>
+  <label class="shopt"><input type="checkbox" id="s_item"><span>Item level, quality and rune sockets</span></label>
+  <p class="fg">Sharing</p>
+  <label class="shopt"><input type="checkbox" id="s_share"><span>Include bought ticks in share links</span></label>
+  <p class="fg">Reset</p>
+  <div class="bar"><button type="button" id="s_resetitems">Clear changes on all items…</button><button type="button" id="s_resetset">Restore default settings</button></div>
+  <p class="msg" id="s_msg" role="status"></p>
+  <div class="bar setclose"><button type="button" id="s_close" class="pri">Done</button></div>
 </dialog>
 
 <dialog id="shf" aria-labelledby="sht">
@@ -378,7 +418,12 @@ const isUnique = it => it.rarity === 'UNIQUE' || it.rarity === 'RELIC';
 const LEAGUES = ['Conquerors of Wraeclast', 'HC Conquerors of Wraeclast', 'Standard', 'Hardcore'];
 const pref = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
 const setPref = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
-let league = pref('poe2league', LEAGUES[0]), minPct = +pref('poe2minpct', 90);
+let league = pref('poe2league', LEAGUES[0]);
+// ---------- settings (defaults for every item you haven't changed yourself) ----------
+const SET_DEFAULT = {minPct: 90, maxPct: 0, baseType: true, totals: true, explicit: true, implicit: false, itemFilters: false, corr: 'off', shareTicks: true};
+const SET = (() => { let s = {}; try { s = JSON.parse(localStorage.getItem('poe2settings') || '{}'); } catch {} const old = localStorage.getItem('poe2minpct'); if (s.minPct == null && old != null) s.minPct = +old; return {...SET_DEFAULT, ...s}; })();
+const saveSET = () => { try { localStorage.setItem('poe2settings', JSON.stringify(SET)); } catch {} };
+let minPct = SET.minPct;
 function baseOf(it){
   if (it.base) return it.base;
   if (!D.img) return '';
@@ -398,8 +443,10 @@ const PSEUDO = [
 ];
 const TS = (() => { try { return JSON.parse(localStorage.getItem('poe2trade') || '{}'); } catch { return {}; } })();
 const saveTS = () => { try { localStorage.setItem('poe2trade', JSON.stringify(TS)); } catch {} };
+if (!pref('poe2tsv2', '')) { for (const k in TS) { if (TS[k].type === true) delete TS[k].type; delete TS[k].corrupted; } saveTS(); setPref('poe2tsv2', '1'); }
 const round = (v, int) => int ? Math.floor(v) : Math.floor(v * 10) / 10;
-const minOf = v => minPct > 0 ? round(v * minPct / 100, Number.isInteger(v)) : '';
+const minOf = v => SET.minPct > 0 ? round(v * SET.minPct / 100, Number.isInteger(v)) : '';
+const maxOf = v => SET.maxPct > 0 ? (Number.isInteger(v) ? Math.ceil(v * SET.maxPct / 100) : Math.ceil(v * SET.maxPct / 10) / 10) : '';
 const prop = (it, re) => { const p = it.props.find(x => re.test(x)); return p ? parseFloat(p.split(':')[1]) : null; };
 // All filter rows an item offers, with their default on/off and values
 function tradeRows(it){
@@ -409,27 +456,29 @@ function tradeRows(it){
     let sum = 0, n = 0;
     for (const [, l] of lines) { const k = w(l); if (k) { sum += (nums(l)[0] || 0) * k; n++; } }
     if (!n) continue;
-    const on = !uniq && (n > 1 || /resistance/.test(id));
+    const on = !uniq && SET.totals && (n > 1 || /resistance/.test(id));
     if (on) lines.forEach(([, l]) => { if (w(l)) pseudoOn.add(l); });
     rows.push({id: 'p:' + id, stat: 'pseudo.' + id, text: `${label}: ${sum}`, v: sum, on, kind: 'pseudo'});
   }
   for (const [grp, l, h, key] of lines) {
     if (!h) continue;
     const v = nums(l), avg = v.length ? v.reduce((s, x) => s + x, 0) / v.length : null, neg = /reduced|less/.test(l);
-    rows.push({id: key, stat: grp + '.stat_' + h, text: l, v: neg ? null : avg, on: !uniq && grp === 'explicit' && !neg && !pseudoOn.has(l), kind: grp});
+    rows.push({id: key, stat: grp + '.stat_' + h, text: l, v: neg ? null : avg, on: !uniq && !neg && !pseudoOn.has(l) && (grp === 'explicit' ? SET.explicit : SET.implicit), kind: grp});
   }
   const il = prop(it, /^Item Level/), q = prop(it, /^Quality/), so = (it.props.find(p => /^Sockets/.test(p)) || '').split(':')[1]?.match(/S/g)?.length;
-  if (il) rows.push({id: 'ilvl', text: 'Item level', v: il, on: false, kind: 'item', noPct: true});
-  if (q) rows.push({id: 'quality', text: 'Quality', v: q, on: false, kind: 'item', noPct: true});
-  if (so) rows.push({id: 'sockets', text: 'Rune sockets', v: so, on: false, kind: 'item', noPct: true});
+  if (il) rows.push({id: 'ilvl', text: 'Item level', v: il, on: !uniq && SET.itemFilters, kind: 'item', noPct: true});
+  if (q) rows.push({id: 'quality', text: 'Quality', v: q, on: !uniq && SET.itemFilters, kind: 'item', noPct: true});
+  if (so) rows.push({id: 'sockets', text: 'Rune sockets', v: so, on: !uniq && SET.itemFilters, kind: 'item', noPct: true});
   return rows;
 }
 // Per-item saved choices layered over the defaults
 function tstate(it){
-  const s = TS[it.key] || (TS[it.key] = {f: {}, type: true, corrupted: 'any'});
+  const s = TS[it.key] || (TS[it.key] = {f: {}});
+  if (s.type === undefined) Object.defineProperty(s, 'type', {get: () => SET.baseType, set(v) { Object.defineProperty(s, 'type', {value: v, writable: true, enumerable: true, configurable: true}); }, enumerable: false, configurable: true});
+  if (s.corrOn === undefined) Object.defineProperty(s, 'corrOn', {get: () => SET.corr === 'match', set(v) { Object.defineProperty(s, 'corrOn', {value: v, writable: true, enumerable: true, configurable: true}); }, enumerable: false, configurable: true});
   const rows = tradeRows(it).map(r => {
     const c = s.f[r.id] || {};
-    return {...r, on: c.on ?? r.on, min: c.min ?? (r.v == null ? '' : r.noPct ? r.v : minOf(r.v)), max: c.max ?? ''};
+    return {...r, on: c.on ?? r.on, min: c.min ?? (r.v == null ? '' : r.noPct ? r.v : minOf(r.v)), max: c.max ?? (r.v == null || r.noPct ? '' : maxOf(r.v))};
   });
   return {s, rows};
 }
@@ -469,7 +518,6 @@ function tradeBox(it){
       <input class="fmm" data-fmin="${r.id}" value="${esc(r.min)}" placeholder="min" inputmode="decimal" aria-label="Minimum">
       <input class="fmm" data-fmax="${r.id}" value="${esc(r.max)}" placeholder="max" inputmode="decimal" aria-label="Maximum"></div>`).join('') : ''; };
   return `<details class="trade" open><summary>Trade search <span class="tn" id="tcount">${esc(tradeSummary(it))}</span></summary>
-    <div class="tr-row"><label>Default min <select id="tp">${[100, 90, 80, 70, 0].map(p => `<option value="${p}"${p===minPct?' selected':''}>${p ? p + '% of my roll' : 'no minimum'}</option>`).join('')}</select></label></div>
     ${isUnique(it) ? '' : `<label class="frow on"><input type="checkbox" id="tt"${s.type?' checked':''}> <span class="ft">Base type: ${esc(baseOf(it) || 'unknown')}</span></label>`}
     ${grp('pseudo', 'Totals')}${grp('implicit', 'Implicit')}${grp('explicit', 'Explicit')}${grp('item', 'Item') || '<p class="fg">Item</p>'}
     <div class="frow cor${s.corrOn ? ' on' : ''}"><input type="checkbox" id="tcob"${s.corrOn ? ' checked' : ''} aria-label="Include corrupted filter">
@@ -586,11 +634,9 @@ document.addEventListener('change', e => {
     const s = tstate(it).s, id = e.target.id;
     if (id === 'tco') { s.corrVal = e.target.value; s.corrOn = true; const cb = $('tcob'); cb.checked = true; cb.closest('.frow').classList.add('on'); }
     else if (id === 'tcob') { s.corrOn = e.target.checked; e.target.closest('.frow').classList.toggle('on', e.target.checked); }
-    else if (id === 'tp') { minPct = +e.target.value; setPref('poe2minpct', minPct); for (const k in s.f) delete s.f[k].min; }
     else if (id === 'tt') s.type = e.target.checked;
     else if (d.f) { (s.f[d.f] ||= {}).on = e.target.checked; e.target.closest('.frow').classList.toggle('on', e.target.checked); }
     saveTS();
-    if (id === 'tp') { render(); return; }
     syncLinks(it);
     return;
   }
@@ -675,6 +721,7 @@ $('shr').onclick = async () => {
   $('shnative').hidden = !navigator.share; $('renf').hidden = true; $('imp').hidden = true;
   $('shf').showModal(); $('shcopy').focus();
   try {
+    $('shgot').checked = SET.shareTicks;
     shareState.code = await shareCode();
     shareState.got = build.slots.filter(s => owned[s.item.key]).map(s => s.item.id);
     $('shgotn').textContent = shareState.got.length; $('shgot').disabled = !shareState.got.length;
@@ -703,6 +750,25 @@ $('shcopy').onclick = async () => {
   setTimeout(() => { $('shcopy').textContent = 'Copy link'; }, 1800);
 };
 $('shnative').onclick = () => { const v = $('shlink').value; if (/^https?:/.test(v)) navigator.share({title: 'PoE2 build: ' + build.title, url: v}).catch(() => {}); };
+// ---------- settings window ----------
+const SETMAP = [['s_min', 'minPct', 'num'], ['s_max', 'maxPct', 'num'], ['s_corr', 'corr', 'str'], ['s_base', 'baseType', 'bool'], ['s_totals', 'totals', 'bool'], ['s_explicit', 'explicit', 'bool'], ['s_implicit', 'implicit', 'bool'], ['s_item', 'itemFilters', 'bool'], ['s_share', 'shareTicks', 'bool']];
+function fillSettings(){ for (const [id, k, ty] of SETMAP) { const el = $(id); if (ty === 'bool') el.checked = !!SET[k]; else el.value = String(SET[k]); } }
+$('setb').onclick = () => { fillSettings(); $('s_msg').textContent = ''; closeMenu(); $('setf').showModal(); $('s_min').focus(); };
+$('s_close').onclick = () => $('setf').close();
+$('setf').addEventListener('click', e => { if (e.target !== $('setf')) return; const r = $('setf').getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) $('setf').close(); });
+$('setf').addEventListener('change', e => {
+  const m = SETMAP.find(x => x[0] === e.target.id); if (!m) return;
+  SET[m[1]] = m[2] === 'bool' ? e.target.checked : m[2] === 'num' ? +e.target.value : e.target.value;
+  saveSET(); minPct = SET.minPct; $('s_msg').textContent = 'Saved.'; render();
+});
+let resetArmed = null;
+$('s_resetitems').onclick = () => {
+  const n = Object.keys(TS).filter(k => { const own = Object.keys(TS[k]); return Object.keys(TS[k].f || {}).length || own.includes('type') || own.includes('corrOn') || TS[k].corrVal; }).length;
+  if (resetArmed) { clearTimeout(resetArmed); resetArmed = null; for (const k in TS) delete TS[k]; saveTS(); $('s_resetitems').textContent = 'Clear changes on all items…'; $('s_msg').textContent = 'All items now use these defaults.'; render(); return; }
+  $('s_resetitems').textContent = `Click again to clear ${n} item${n === 1 ? '' : 's'}`; $('s_msg').textContent = 'This removes every per-item filter change (ticks, min/max, corrupted). Bought ticks are kept.';
+  resetArmed = setTimeout(() => { resetArmed = null; $('s_resetitems').textContent = 'Clear changes on all items…'; $('s_msg').textContent = ''; }, 5000);
+};
+$('s_resetset').onclick = () => { Object.assign(SET, SET_DEFAULT); saveSET(); minPct = SET.minPct; fillSettings(); $('s_msg').textContent = 'Default settings restored.'; render(); };
 // ---------- build menu (Share / Rename / Delete) ----------
 const menuItems = () => [...$('bmlist').querySelectorAll('[role=menuitem]')].filter(b => !b.hidden);
 function openMenu(focusFirst){ const m = $('bmlist'); m.classList.remove('flip'); m.hidden = false; if (m.getBoundingClientRect().left < 8) m.classList.add('flip'); $('bmbtn').setAttribute('aria-expanded', 'true'); if (focusFirst) menuItems()[0]?.focus(); }

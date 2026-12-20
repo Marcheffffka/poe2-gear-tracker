@@ -31,6 +31,16 @@ button.pri{background:#6b4a1c;border-color:var(--gold);color:#fff3d6;font-weight
 select{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px;min-height:44px;font-size:16px;max-width:100%}
 textarea{width:100%;min-height:90px;background:#0b0907;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:14px;font-family:ui-monospace,Consolas,monospace;resize:vertical}
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.menu{position:relative}
+#bmbtn span{margin-left:4px;font-size:12px;color:var(--dim)}
+#bmbtn[aria-expanded="true"]{border-color:var(--gold)}
+#bmlist{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:190px;display:grid;gap:2px;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 36px rgba(0,0,0,.55)}
+#bmlist[hidden]{display:none}
+#bmlist.flip{left:0;right:auto}
+#bmlist button{background:none;border:0;border-radius:6px;text-align:left;min-height:42px;padding:8px 12px;font-size:15px;color:var(--ink)}
+#bmlist button:hover,#bmlist button:focus-visible{background:var(--panel2);outline:none}
+#bmlist button.danger{color:#f0a08f}
+#bmlist button.danger:hover,#bmlist button.danger:focus-visible{background:#3a1712}
 #imp{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:18px}
 #imp[hidden],#renf[hidden],#del[hidden]{display:none}
 #delf{background:var(--panel);color:var(--ink);border:1px solid #7a3328;border-radius:14px;padding:22px;width:min(420px,calc(100vw - 32px));box-shadow:0 20px 60px rgba(0,0,0,.6)}
@@ -158,9 +168,14 @@ label.frow{grid-template-columns:22px minmax(0,1fr)}
   <div><h1>Gear tracker</h1><p id="sumline">Path of Exile 2 · paste a Path of Building code</p></div>
   <div class="bar">
     <select id="builds" aria-label="Saved builds"></select>
-    <button id="shr">Share</button>
-    <button id="ren">Rename</button>
-    <button id="del" class="danger">Delete</button>
+    <div class="menu">
+      <button id="bmbtn" aria-haspopup="menu" aria-expanded="false" aria-controls="bmlist">Build <span aria-hidden="true">▾</span></button>
+      <div id="bmlist" role="menu" aria-labelledby="bmbtn" hidden>
+        <button role="menuitem" id="shr" tabindex="-1">Share link…</button>
+        <button role="menuitem" id="ren" tabindex="-1">Rename…</button>
+        <button role="menuitem" id="del" tabindex="-1" class="danger">Delete…</button>
+      </div>
+    </div>
     <button id="newb" class="pri">Import build</button>
   </div>
   <div class="bar trset">
@@ -688,6 +703,23 @@ $('shcopy').onclick = async () => {
   setTimeout(() => { $('shcopy').textContent = 'Copy link'; }, 1800);
 };
 $('shnative').onclick = () => { const v = $('shlink').value; if (/^https?:/.test(v)) navigator.share({title: 'PoE2 build: ' + build.title, url: v}).catch(() => {}); };
+// ---------- build menu (Share / Rename / Delete) ----------
+const menuItems = () => [...$('bmlist').querySelectorAll('[role=menuitem]')].filter(b => !b.hidden);
+function openMenu(focusFirst){ const m = $('bmlist'); m.classList.remove('flip'); m.hidden = false; if (m.getBoundingClientRect().left < 8) m.classList.add('flip'); $('bmbtn').setAttribute('aria-expanded', 'true'); if (focusFirst) menuItems()[0]?.focus(); }
+function closeMenu(refocus){ if ($('bmlist').hidden) return; $('bmlist').hidden = true; $('bmbtn').setAttribute('aria-expanded', 'false'); if (refocus) $('bmbtn').focus(); }
+$('bmbtn').onclick = e => { $('bmlist').hidden ? openMenu(e.detail === 0) : closeMenu(); };
+$('bmbtn').addEventListener('keydown', e => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); openMenu(true); if (e.key === 'ArrowUp') menuItems().at(-1)?.focus(); } });
+$('bmlist').addEventListener('keydown', e => {
+  const items = menuItems(), i = items.indexOf(document.activeElement);
+  if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length]?.focus(); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length]?.focus(); }
+  else if (e.key === 'Home') { e.preventDefault(); items[0]?.focus(); }
+  else if (e.key === 'End') { e.preventDefault(); items.at(-1)?.focus(); }
+  else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeMenu(true); }
+  else if (e.key === 'Tab') closeMenu();
+});
+$('bmlist').addEventListener('click', e => { if (e.target.closest('[role=menuitem]')) closeMenu(); });
+document.addEventListener('pointerdown', e => { if (!e.target.closest('.menu')) closeMenu(); });
 $('rcancel').onclick = () => { $('renf').hidden = true; };
 $('rreset').onclick = () => { $('rname').value = build.autoTitle || build.title; $('rname').focus(); };
 $('renf').onsubmit = e => {

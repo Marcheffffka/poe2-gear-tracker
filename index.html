@@ -139,6 +139,12 @@ background:#1c1711;border:2px solid var(--c,var(--line));cursor:pointer;text-ali
 .slot .pic img{max-width:100%;max-height:64px;object-fit:contain}
 .slot.tall .pic img{max-height:150px}
 .slot.own .pic img{opacity:.55}
+.hidet{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--dim);min-height:36px;cursor:pointer}
+.hidet input{width:18px;height:18px;accent-color:var(--gold)}
+.slot.hid{border-style:dashed;border-color:#2e261c;background:transparent;box-shadow:none;justify-content:center;align-items:center;gap:4px}
+.slot.hid .pic,.slot.hid > div:not(.lab){display:none}
+.slot.hid .lab{color:#5c5142}
+.slot.hid .tick{font-weight:400;opacity:.8}
 .dhead{display:flex;gap:14px;align-items:center;margin-bottom:10px}
 .dhead img{max-height:110px;max-width:90px;object-fit:contain;flex:none;border-radius:8px}
 .det li{display:grid;gap:2px;padding:6px 0}
@@ -250,7 +256,7 @@ label.frow{grid-template-columns:22px minmax(0,1fr)}
   <div class="bar"><button id="go" class="pri">Load items</button><button id="cancel">Cancel</button><span id="impmsg" class="msg"></span></div>
 </section>
 
-<div class="prog"><b id="pnum">0 / 0</b><div class="track"><i id="pbar"></i></div><span id="store" class="msg"></span></div>
+<div class="prog"><b id="pnum">0 / 0</b><div class="track"><i id="pbar"></i></div><label class="hidet"><input type="checkbox" id="hideown"><span id="hidetxt">Hide bought</span></label><span id="store" class="msg"></span></div>
 
 <div class="main">
   <section class="doll" aria-label="Equipment">
@@ -536,14 +542,15 @@ function rollPct(a){
 // ---------- rendering ----------
 function tile(s, label, area, tall){
   if (!s) return `<div class="slot empty${tall?' tall':''}" style="${area?'grid-area:'+area:''}">${esc(label)}</div>`;
-  const it = s.item, own = !!owned[it.key], idx = build.slots.indexOf(s), src = imgFor(it);
-  return `<div class="slot${tall?' tall':''}${own?' own':''}${sel===idx?' sel':''}" data-i="${idx}" tabindex="0" role="button" aria-label="${esc(it.name)}"
+  const it = s.item, own = !!owned[it.key], idx = build.slots.indexOf(s), src = imgFor(it), hid = own && hideOwn;
+  return `<div class="slot${tall?' tall':''}${own?' own':''}${hid?' hid':''}${sel===idx?' sel':''}" data-i="${idx}" tabindex="0" role="button" aria-label="${esc(it.name)}${hid?' (bought, hidden)':''}"
     style="--c:${RC[it.rarity]||RC.NORMAL};${area?'grid-area:'+area:''}">
     <div class="lab">${esc(label)}</div>
     ${src ? `<div class="pic"><img src="${esc(src)}" alt="" loading="lazy" onerror="this.remove()"></div>` : ''}
     <div><div class="nm">${esc(it.name)}</div>${it.base?`<div class="bs">${esc(it.base)}</div>`:''}</div>
     <label class="tick"><input type="checkbox" data-k="${esc(it.key)}" ${own?'checked':''}> Bought</label></div>`;
 }
+let hideOwn = pref('poe2hideown', '') === '1';
 function render(){
   if (!build) return;
   const by = Object.fromEntries(build.slots.map(s => [s.slot, s]));
@@ -551,13 +558,14 @@ function render(){
   const rest = build.slots.filter(s => !MAINSET.has(s.slot));
   const used = new Set();
   $('extra').innerHTML = GROUPS.map(([g, re]) => {
-    const list = rest.filter(s => !used.has(s) && re.test(s.slot)); list.forEach(s => used.add(s));
+    const all = rest.filter(s => !used.has(s) && re.test(s.slot)); all.forEach(s => used.add(s)); const list = hideOwn ? all.filter(s => !owned[s.item.key]) : all;
     return list.length ? `<h3>${g}</h3>` + list.map(s => tile(s, s.slot.replace('Gloves Jewel Socket','Gloves jewel').replace(/ Swap$/,' (swap)'))).join('') : '';
   }).join('');
   const uniq = [...new Map(build.slots.map(s => [s.item.key, s])).values()];
   const done = uniq.filter(s => owned[s.item.key]).length;
   $('pnum').textContent = `${done} / ${uniq.length}`;
   $('pbar').style.width = uniq.length ? (done / uniq.length * 100) + '%' : '0';
+  $('hideown').checked = hideOwn; $('hidetxt').textContent = hideOwn && done ? `Hide bought (${done} hidden)` : 'Hide bought';
   $('sumline').textContent = [build.title, build.autoTitle !== build.title && build.autoTitle, uniq.length + ' items'].filter(Boolean).join(' · ');
   const miss = uniq.filter(s => !owned[s.item.key]);
   $('shop').innerHTML = miss.length ? miss.map(s => `<li style="--c:${RC[s.item.rarity]}"><span><b>${esc(s.item.name)}</b><small>${esc(s.slot)}${s.item.base?' · '+esc(s.item.base):''}</small></span>
@@ -603,6 +611,7 @@ function persist(){
   const rec = {id: docId, title: build.title, code: build.code, owned, updated: Date.now()};
   const i = saved.findIndex(b => b.id === docId); if (i >= 0) saved[i] = rec; else saved.unshift(rec);
   fillBuilds();
+  lsSet(saved);   // write the browser copy at once, so a quick reload or close never loses a tick
   clearTimeout(saveT);
   saveT = setTimeout(async () => {
     if (db && uid) {
@@ -664,6 +673,7 @@ document.addEventListener('click', e => {
 document.addEventListener('keydown', e => { const t = e.target.closest?.('.slot[data-i]'); if (t && (e.key === 'Enter' || e.key === ' ') && e.target === t) { e.preventDefault(); t.click(); } });
 $('tl').innerHTML = LEAGUES.concat(LEAGUES.includes(league) ? [] : [league]).map(l => `<option${l===league?' selected':''}>${esc(l)}</option>`).join('');
 $('ts').value = status;
+$('hideown').onchange = e => { hideOwn = e.target.checked; setPref('poe2hideown', hideOwn ? '1' : ''); render(); };
 $('tl').onchange = e => { league = e.target.value; setPref('poe2league', league); render(); };
 $('ts').onchange = e => { status = e.target.value; setPref('poe2status', status); render(); };
 $('newb').onclick = () => { $('imp').hidden = false; $('renf').hidden = true; $('code').focus(); };

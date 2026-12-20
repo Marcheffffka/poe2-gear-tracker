@@ -7,6 +7,7 @@ A small web page for planning gear in **Path of Exile 2**. Paste a Path of Build
 ## Features
 
 - **Import a build:** paste a Path of Building 2 export code (*Export → Generate → Copy*). Several builds can be kept, renamed and deleted.
+- **Share a build:** the Share button makes a link that opens this page with the build loaded. The build travels inside the link (after `#`), so it is never uploaded anywhere; your bought ticks are not included.
 - **Equipment layout:** weapons, armour, jewellery, charms, flasks, weapon swap and socketed tree jewels.
 - **Item details:** item art, prefix / suffix / corrupted labels, tier (T1 = best), the roll range of each mod and how good your roll is.
 - **Bought checklist:** tick items as you buy them; progress and a "still to buy" list are kept per build.

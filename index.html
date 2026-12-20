@@ -38,6 +38,17 @@ textarea{width:100%;min-height:90px;background:#0b0907;border:1px solid var(--li
 #delf[open]{animation:pop .16s ease-out}
 @keyframes pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){#delf[open]{animation:none}}
+#shf{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:22px;width:min(520px,calc(100vw - 32px));box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#shf::backdrop{background:rgba(5,4,3,.72);backdrop-filter:blur(2px)}
+#shf[open]{animation:pop .16s ease-out}
+@media(prefers-reduced-motion:reduce){#shf[open]{animation:none}}
+#shf h2{margin:0 0 8px;font-size:20px}
+#shf p{margin:0 0 10px;color:var(--dim);line-height:1.45}
+#shf p b{color:var(--ink)}
+#shlink{width:100%;min-height:44px;font-size:14px;background:#0b0907;border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:inherit;font-family:ui-monospace,Consolas,monospace}
+#shf .bar{justify-content:flex-end;margin-top:6px}
+#shnative[hidden],#shr[hidden]{display:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 #delf h2{margin:0 0 8px;font-size:20px}
 #delf p{margin:0 0 6px;color:var(--dim);line-height:1.45}
 #delf p b{color:var(--ink)}
@@ -145,6 +156,7 @@ label.frow{grid-template-columns:22px minmax(0,1fr)}
   <div><h1>Gear tracker</h1><p id="sumline">Path of Exile 2 · paste a Path of Building code</p></div>
   <div class="bar">
     <select id="builds" aria-label="Saved builds"></select>
+    <button id="shr">Share</button>
     <button id="ren">Rename</button>
     <button id="del" class="danger">Delete</button>
     <button id="newb" class="pri">Import build</button>
@@ -163,6 +175,15 @@ label.frow{grid-template-columns:22px minmax(0,1fr)}
   <h2 id="delt">Delete build?</h2>
   <p id="delq"><b>“<span id="dname"></span>”</b> and its bought ticks will be removed. This can't be undone.</p>
   <div class="bar"><button type="button" id="dno">Cancel</button><button type="button" id="dyes" class="danger">Delete build</button><span id="delmsg" class="msg"></span></div>
+</dialog>
+
+<dialog id="shf" aria-labelledby="sht">
+  <h2 id="sht">Share build</h2>
+  <p>Anyone who opens this link sees <b id="shname"></b> with all its items. Your bought ticks aren't included.</p>
+  <label for="shlink" class="sr">Share link</label>
+  <input id="shlink" readonly spellcheck="false">
+  <p class="msg" id="shnote"></p>
+  <div class="bar"><button type="button" id="shclose">Close</button><button type="button" id="shnative" hidden>Share…</button><button type="button" id="shcopy" class="pri">Copy link</button></div>
 </dialog>
 
 <section id="imp" hidden>
@@ -196,7 +217,7 @@ const MAIN = [['Weapon 1','w1','Main hand',1],['Helmet','helm','Helmet'],['Amule
 const MAINSET = new Set(MAIN.map(m => m[0]));
 const GROUPS = [['Flasks & charms',/^(Flask|Charm)/],['Weapon swap',/^Weapon \d (Swap|Set)/],['Jewels',/Jewel/],['Other',/./]];
 
-let build = null, sel = null, db = null, uid = null, docId = null, saved = [], demo = false, saveT = null;
+let fromLink = false, build = null, sel = null, db = null, uid = null, docId = null, saved = [], demo = false, saveT = null;
 let owned = {};
 
 // ---------- decoding ----------
@@ -273,7 +294,8 @@ function parseBuild(xml){
   }
   const b = d.querySelector('Build');
   const title = [b?.getAttribute('ascendClassName') || b?.getAttribute('className'), b?.getAttribute('level') && 'lvl ' + b.getAttribute('level')].filter(Boolean).join(' · ') || 'Build';
-  return {title, slots};
+  const named = b?.getAttribute('name');
+  return named ? {title: named, autoTitle: title, slots} : {title, slots};
 }
 
 // ---------- game data (images, affix tiers, unique ranges) ----------
@@ -475,7 +497,7 @@ function render(){
   $('shop').innerHTML = miss.length ? miss.map(s => `<li style="--c:${RC[s.item.rarity]}"><span><b>${esc(s.item.name)}</b><small>${esc(s.slot)}${s.item.base?' · '+esc(s.item.base):''}</small></span>
     <a class="btn" data-key="${esc(s.item.key)}" href="${esc(tradeUrl(s.item))}" target="_blank" rel="noopener">Trade</a></li>`).join('')
     : `<li class="done">Everything bought. Nice.</li>`;
-  $('demo').textContent = demo ? 'Showing an example build. Ticking an item saves it to your builds.' : '';
+  $('demo').textContent = !demo ? '' : fromLink ? 'Someone shared this build with you. Ticking an item saves it to your builds.' : 'Showing an example build. Ticking an item saves it to your builds.';
   renderDet();
 }
 function modLi(x, a, id, h, it){
@@ -506,7 +528,7 @@ const lsGet = () => { try { return JSON.parse(localStorage.getItem('poe2gear') |
 const lsSet = list => { try { localStorage.setItem('poe2gear', JSON.stringify(list)); } catch {} };
 function fillBuilds(){
   const opts = saved.map(b => `<option value="${esc(b.id)}"${b.id===docId?' selected':''}>${esc(b.title)}</option>`);
-  if (demo) opts.unshift('<option value="" selected>Example build</option>');
+  if (demo) opts.unshift(`<option value="" selected>${fromLink ? 'Shared: ' + esc(build?.title || 'build') : 'Example build'}</option>`);
   $('builds').innerHTML = opts.join('') || '<option value="">No saved builds</option>';
   $('del').hidden = demo || !saved.some(b => b.id === docId);
 }
@@ -528,9 +550,10 @@ async function load(code, keepOwned, asDemo){
   build = parseBuild(xml); build.code = code.trim();
   if (!build.slots.length) throw new Error('No equipped items found in this build');
   build.slots.forEach(s => annotate(s.item));
-  demo = !!asDemo; docId = hash(build.code); sel = null;
+  docId = hash(build.code); sel = null;
   const prev = saved.find(b => b.id === docId);
-  build.autoTitle = build.title;
+  demo = !!asDemo && !prev; fromLink = demo && asDemo === 'link';
+  build.autoTitle ||= build.title;
   if (prev?.title) build.title = prev.title;
   owned = keepOwned || (prev ? {...prev.owned} : {});
   $('renf').hidden = true; closeDel();
@@ -601,6 +624,56 @@ $('dyes').onclick = async () => {
   $('store').textContent = db && uid ? 'Deleted from your account' : 'Deleted from this browser';
   try { if (saved[0]) await load(saved[0].code, {...saved[0].owned}); else await load(SAMPLE, null, true); } catch (e) { build = null; fillBuilds(); }
 };
+// ---------- share links ----------
+// The link carries a trimmed build (equipped items only) after "#", so it never reaches the web server.
+const SITE = 'https://marcheffffka.github.io/poe2-gear-tracker/';
+const shareBase = () => /^https?:$/.test(location.protocol) && !window.claude && !/^(localhost|127\.)/.test(location.hostname) ? location.origin + location.pathname : SITE;
+async function shareCode(){
+  const d = new DOMParser().parseFromString(await decode(build.code), 'text/xml');
+  const ser = new XMLSerializer(), esa = v => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  const B = d.querySelector('Build'), act = d.querySelector('Items')?.getAttribute('activeItemSet') || '1';
+  const set = d.querySelector(`ItemSet[id="${act}"]`) || d.querySelector('ItemSet');
+  const specs = d.querySelectorAll('Tree > Spec'), spec = specs[(+(d.querySelector('Tree')?.getAttribute('activeSpec') || 1)) - 1] || specs[0];
+  const nodes = new Set((spec?.getAttribute('nodes') || '').split(','));
+  const slots = [...(set?.querySelectorAll(':scope > Slot') || [])].filter(s => s.getAttribute('itemId') && s.getAttribute('itemId') !== '0');
+  const socks = [...(spec?.querySelectorAll('Sockets > Socket') || [])].filter(s => s.getAttribute('itemId') !== '0' && nodes.has(s.getAttribute('nodeId')));
+  const used = new Set([...slots, ...socks].map(s => s.getAttribute('itemId')));
+  let x = '<PathOfBuilding2><Build';
+  for (const a of ['className', 'ascendClassName', 'level']) if (B?.getAttribute(a)) x += ` ${a}="${esa(B.getAttribute(a))}"`;
+  if (build.title !== build.autoTitle) x += ` name="${esa(build.title)}"`;
+  x += `/><Items activeItemSet="1">`;
+  d.querySelectorAll('Items > Item').forEach(n => { if (used.has(n.getAttribute('id'))) x += ser.serializeToString(n); });
+  x += '<ItemSet id="1">' + slots.map(s => `<Slot name="${esa(s.getAttribute('name'))}" itemId="${s.getAttribute('itemId')}"/>`).join('') + '</ItemSet></Items>';
+  x += `<Tree activeSpec="1"><Spec nodes="${socks.map(s => s.getAttribute('nodeId')).join(',')}"><Sockets>` + socks.map(s => `<Socket nodeId="${s.getAttribute('nodeId')}" itemId="${s.getAttribute('itemId')}"/>`).join('') + '</Sockets></Spec></Tree></PathOfBuilding2>';
+  x = x.replace(/ xmlns="[^"]*"/g, '').replace(/[ \t]*Unique ID:[^\n]*\n/g, '').replace(/\n\s+/g, '\n');
+  const bytes = new Uint8Array(await new Response(new Blob([x]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
+  let bin = ''; for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+$('shr').onclick = async () => {
+  if (!build) return;
+  $('shname').textContent = build.title; $('shlink').value = 'Making link…'; $('shnote').textContent = ''; $('shnote').className = 'msg';
+  $('shnative').hidden = !navigator.share; $('renf').hidden = true; $('imp').hidden = true;
+  $('shf').showModal(); $('shcopy').focus();
+  try {
+    const url = shareBase() + '#build=' + await shareCode();
+    $('shlink').value = url;
+    $('shnote').textContent = `${url.length.toLocaleString()} characters. Works in browsers and most chat apps; Discord sends a message this long as a text file.`;
+  } catch (e) { $('shlink').value = ''; $('shnote').className = 'msg err'; $('shnote').textContent = 'Could not make a link for this build.'; }
+};
+const closeShare = () => { if ($('shf').open) $('shf').close(); };
+$('shclose').onclick = closeShare;
+$('shf').addEventListener('click', e => { if (e.target !== $('shf')) return; const r = $('shf').getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) closeShare(); });
+$('shlink').addEventListener('focus', e => e.target.select());
+$('shcopy').onclick = async () => {
+  const v = $('shlink').value; if (!/^https?:/.test(v)) return;
+  let done = false;
+  try { await navigator.clipboard.writeText(v); done = true; } catch (e) {}
+  if (!done) { $('shlink').focus(); $('shlink').select(); try { done = document.execCommand('copy'); } catch (e) {} }
+  $('shcopy').textContent = done ? 'Copied!' : 'Copy link'; if (!done) { $('shnote').textContent = 'Your browser blocked copying. The link is selected: press Ctrl+C (or ⌘C).'; }
+  setTimeout(() => { $('shcopy').textContent = 'Copy link'; }, 1800);
+};
+$('shnative').onclick = () => { const v = $('shlink').value; if (/^https?:/.test(v)) navigator.share({title: 'PoE2 build: ' + build.title, url: v}).catch(() => {}); };
 $('rcancel').onclick = () => { $('renf').hidden = true; };
 $('rreset').onclick = () => { $('rname').value = build.autoTitle || build.title; $('rname').focus(); };
 $('renf').onsubmit = e => {
@@ -622,7 +695,10 @@ addEventListener('claude:export', e => build && e.detail.setRows('#shop', build.
 // ---------- boot ----------
 saved = lsGet();
 loadData();
-(saved[0] ? load(saved[0].code, {...saved[0].owned}) : load(SAMPLE, null, true)).catch(() => {});
+const linkCode = (location.hash.match(/^#build=([A-Za-z0-9_-]+)/) || [])[1];
+(linkCode ? load(linkCode, null, 'link').catch(() => { $('store').textContent = 'That share link is broken or incomplete'; return saved[0] ? load(saved[0].code, {...saved[0].owned}) : load(SAMPLE, null, true); })
+  : saved[0] ? load(saved[0].code, {...saved[0].owned}) : load(SAMPLE, null, true)).catch(() => {});
+addEventListener('hashchange', () => { const c = (location.hash.match(/^#build=([A-Za-z0-9_-]+)/) || [])[1]; if (c) load(c, null, 'link').catch(() => {}); });
 (async () => {
   try {
     const [d, u] = await Promise.all([window.claude?.use?.('db'), window.claude?.use?.('user')]);
@@ -634,7 +710,7 @@ loadData();
     const ids = new Set(remote.map(r => r.id));
     saved = remote.concat(saved.filter(b => !ids.has(b.id)));
     $('store').textContent = 'Synced with your account';
-    if (remote.length && (demo || !build)) await load(remote[0].code, {...remote[0].owned});
+    if (remote.length && ((demo && !fromLink) || !build)) await load(remote[0].code, {...remote[0].owned});
     else if (build) { const r = remote.find(x => x.id === docId); if (r) { owned = {...r.owned}; render(); } fillBuilds(); }
   } catch (e) { $('store').textContent = 'Saving in this browser'; }
 })();

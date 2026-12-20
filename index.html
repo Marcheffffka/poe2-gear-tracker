@@ -47,6 +47,8 @@ textarea{width:100%;min-height:90px;background:#0b0907;border:1px solid var(--li
 #shf p b{color:var(--ink)}
 #shlink{width:100%;min-height:44px;font-size:14px;background:#0b0907;border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:inherit;font-family:ui-monospace,Consolas,monospace}
 #shf .bar{justify-content:flex-end;margin-top:6px}
+.shopt{display:flex;align-items:center;gap:10px;margin:0 0 12px;min-height:36px;cursor:pointer}
+.shopt input{width:20px;height:20px;accent-color:var(--gold)}
 #shnative[hidden],#shr[hidden]{display:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 #delf h2{margin:0 0 8px;font-size:20px}
@@ -179,7 +181,8 @@ label.frow{grid-template-columns:22px minmax(0,1fr)}
 
 <dialog id="shf" aria-labelledby="sht">
   <h2 id="sht">Share build</h2>
-  <p>Anyone who opens this link sees <b id="shname"></b> with all its items. Your bought ticks aren't included.</p>
+  <p>Anyone who opens this link sees <b id="shname"></b> with all its items.</p>
+  <label class="shopt"><input type="checkbox" id="shgot" checked><span>Include bought ticks (<span id="shgotn">0</span>)</span></label>
   <label for="shlink" class="sr">Share link</label>
   <input id="shlink" readonly spellcheck="false">
   <p class="msg" id="shnote"></p>
@@ -217,7 +220,7 @@ const MAIN = [['Weapon 1','w1','Main hand',1],['Helmet','helm','Helmet'],['Amule
 const MAINSET = new Set(MAIN.map(m => m[0]));
 const GROUPS = [['Flasks & charms',/^(Flask|Charm)/],['Weapon swap',/^Weapon \d (Swap|Set)/],['Jewels',/Jewel/],['Other',/./]];
 
-let fromLink = false, build = null, sel = null, db = null, uid = null, docId = null, saved = [], demo = false, saveT = null;
+let linkGot = [], fromLink = false, build = null, sel = null, db = null, uid = null, docId = null, saved = [], demo = false, saveT = null;
 let owned = {};
 
 // ---------- decoding ----------
@@ -556,6 +559,7 @@ async function load(code, keepOwned, asDemo){
   build.autoTitle ||= build.title;
   if (prev?.title) build.title = prev.title;
   owned = keepOwned || (prev ? {...prev.owned} : {});
+  if (asDemo === 'link' && !prev && !keepOwned) { const got = new Set(linkGot); build.slots.forEach(s => { if (got.has(s.item.id)) owned[s.item.key] = true; }); }
   $('renf').hidden = true; closeDel();
   fillBuilds(); render();
 }
@@ -652,15 +656,25 @@ async function shareCode(){
 }
 $('shr').onclick = async () => {
   if (!build) return;
-  $('shname').textContent = build.title; $('shlink').value = 'Making link…'; $('shnote').textContent = ''; $('shnote').className = 'msg';
+  shareState.code = ''; $('shname').textContent = build.title; $('shlink').value = 'Making link…'; $('shnote').textContent = ''; $('shnote').className = 'msg';
   $('shnative').hidden = !navigator.share; $('renf').hidden = true; $('imp').hidden = true;
   $('shf').showModal(); $('shcopy').focus();
   try {
-    const url = shareBase() + '#build=' + await shareCode();
-    $('shlink').value = url;
-    $('shnote').textContent = `${url.length.toLocaleString()} characters. Works in browsers and most chat apps; Discord sends a message this long as a text file.`;
+    shareState.code = await shareCode();
+    shareState.got = build.slots.filter(s => owned[s.item.key]).map(s => s.item.id);
+    $('shgotn').textContent = shareState.got.length; $('shgot').disabled = !shareState.got.length;
+    showShareUrl();
   } catch (e) { $('shlink').value = ''; $('shnote').className = 'msg err'; $('shnote').textContent = 'Could not make a link for this build.'; }
 };
+const shareState = {code: '', got: []};
+function showShareUrl(){
+  if (!shareState.code) return;
+  const got = $('shgot').checked && shareState.got.length ? '&got=' + shareState.got.join(',') : '';
+  const url = shareBase() + '#build=' + shareState.code + got;
+  $('shlink').value = url;
+  $('shnote').className = 'msg'; $('shnote').textContent = `${url.length.toLocaleString()} characters. Works in browsers and most chat apps; Discord sends a message this long as a text file.`;
+}
+$('shgot').onchange = showShareUrl;
 const closeShare = () => { if ($('shf').open) $('shf').close(); };
 $('shclose').onclick = closeShare;
 $('shf').addEventListener('click', e => { if (e.target !== $('shf')) return; const r = $('shf').getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) closeShare(); });
@@ -695,10 +709,11 @@ addEventListener('claude:export', e => build && e.detail.setRows('#shop', build.
 // ---------- boot ----------
 saved = lsGet();
 loadData();
-const linkCode = (location.hash.match(/^#build=([A-Za-z0-9_-]+)/) || [])[1];
+const readLink = () => { const h = location.hash; linkGot = ((h.match(/[#&]got=([\d,]+)/) || [])[1] || '').split(',').filter(Boolean); return (h.match(/^#build=([A-Za-z0-9_-]+)/) || [])[1]; };
+const linkCode = readLink();
 (linkCode ? load(linkCode, null, 'link').catch(() => { $('store').textContent = 'That share link is broken or incomplete'; return saved[0] ? load(saved[0].code, {...saved[0].owned}) : load(SAMPLE, null, true); })
   : saved[0] ? load(saved[0].code, {...saved[0].owned}) : load(SAMPLE, null, true)).catch(() => {});
-addEventListener('hashchange', () => { const c = (location.hash.match(/^#build=([A-Za-z0-9_-]+)/) || [])[1]; if (c) load(c, null, 'link').catch(() => {}); });
+addEventListener('hashchange', () => { const c = readLink(); if (c) load(c, null, 'link').catch(() => {}); });
 (async () => {
   try {
     const [d, u] = await Promise.all([window.claude?.use?.('db'), window.claude?.use?.('user')]);

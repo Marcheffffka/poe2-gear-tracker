@@ -28,7 +28,9 @@ The page needs to be served over http(s); opening `index.html` straight from dis
 
 ## Updating game data
 
-`data/` holds pre-built game data. After a game patch, rebuild it on Windows with:
+`data/` holds pre-built game data. A GitHub Action (`.github/workflows/update-data.yml`) rebuilds it every day from the latest Path of Building 2 and RePoE files and commits only when something changed, so the site picks up new mods, uniques and item art by itself after a patch. To update right away, open the **Actions** tab, choose **Update game data** and click **Run workflow**.
+
+To rebuild it yourself on Windows:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools\update-data.ps1

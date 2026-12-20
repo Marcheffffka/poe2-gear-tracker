@@ -1,0 +1,644 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PoE2 gear tracker</title>
+<meta name="claude:search" content="A Path of Exile 2 gear checklist. Paste a Path of Building 2 export code, name the build, and every item appears with its art in its equipment slot on a dark, game-style gear layout, with a tick to mark each one as bought. Item details show each mod as prefix or suffix with its tier, roll range and how high it rolled. A progress bar and a shopping list show what is still missing, each with a prefilled search link for the official trade site. A trade filter panel lets you pick which stats, totals and item properties go into the search, with editable minimum and maximum values. Also known as a build shopping list or PoB item tracker.">
+<style>/* Bundled fonts (SIL Open Font License, see fonts/OFL-*.txt) */
+@font-face{font-family:'Cinzel';font-style:normal;font-weight:600 700;font-display:swap;src:url(fonts/cinzel-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:'Cinzel';font-style:normal;font-weight:600 700;font-display:swap;src:url(fonts/cinzel-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'Source Sans 3';font-style:normal;font-weight:400 700;font-display:swap;src:url(fonts/source-sans-3-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:'Source Sans 3';font-style:normal;font-weight:400 700;font-display:swap;src:url(fonts/source-sans-3-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+</style>
+<style>
+:root{color-scheme:dark;--bg:#0e0c0a;--panel:#18140f;--panel2:#211b14;--line:#3a2f22;--ink:#e9e1d3;--dim:#a89a85;--gold:#c8a25a;--ok:#5fbf6a;
+--unique:#d07a2c;--rare:#e6d65a;--magic:#8c9bff;--normal:#d8d4cc;--relic:#7fc99a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:radial-gradient(1200px 600px at 50% -10%,#2a1f12 0%,var(--bg) 60%) fixed,var(--bg);color:var(--ink);font:16px/1.5 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Cinzel,Georgia,serif;font-weight:700;line-height:1.05;margin:0;color:#f1dfb6}
+h1{font-size:clamp(28px,4vw,42px)}
+h2{font-size:20px;margin-bottom:12px}
+.wrap{max-width:1240px;margin:0 auto;padding:20px max(16px,4vw) 48px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;margin-bottom:18px}
+header p{margin:4px 0 0;color:var(--dim)}
+button,select,textarea{font:inherit;color:inherit}
+button{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer}
+button:hover{border-color:var(--gold)}
+button.pri{background:#6b4a1c;border-color:var(--gold);color:#fff3d6;font-weight:600}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+select{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px;min-height:44px;font-size:16px;max-width:100%}
+textarea{width:100%;min-height:90px;background:#0b0907;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:14px;font-family:ui-monospace,Consolas,monospace;resize:vertical}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#imp{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:18px}
+#imp[hidden],#renf[hidden],#del[hidden]{display:none}
+#delf{background:var(--panel);color:var(--ink);border:1px solid #7a3328;border-radius:14px;padding:22px;width:min(420px,calc(100vw - 32px));box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#delf::backdrop{background:rgba(5,4,3,.72);backdrop-filter:blur(2px)}
+#delf[open]{animation:pop .16s ease-out}
+@keyframes pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){#delf[open]{animation:none}}
+#delf h2{margin:0 0 8px;font-size:20px}
+#delf p{margin:0 0 6px;color:var(--dim);line-height:1.45}
+#delf p b{color:var(--ink)}
+#delf .bar{justify-content:flex-end;margin-top:16px}
+#delf .msg{flex-basis:100%;text-align:right}
+button.danger{color:#f0a08f;border-color:#7a3328}
+button.danger:hover{background:#3a1712}
+#dyes.danger{background:#8c2f22;color:#fff;border-color:#a33a2b}
+#dyes.danger:hover{background:#a33a2b}
+.trset{flex-basis:100%;justify-content:flex-end}
+.trset label{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--dim)}
+@media(max-width:600px){.trset{justify-content:flex-start}.trset label{flex:1 1 100%}.trset select{flex:1}}
+#renf{margin-bottom:18px;display:grid;gap:8px}
+#rname{flex:1 1 220px;min-height:44px;font-size:16px;background:#0b0907;border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:inherit}
+#imp .bar{margin-top:10px}
+.msg{color:var(--dim);font-size:14px}
+.err{color:#ff8a7a}
+.prog{display:flex;align-items:center;gap:14px;margin:6px 0 18px;flex-wrap:wrap}
+.track{flex:1 1 220px;height:12px;background:#0b0907;border:1px solid var(--line);border-radius:99px;overflow:hidden}
+.track i{display:block;height:100%;background:linear-gradient(90deg,#3f8f4a,var(--ok));width:0;transition:width .3s}
+.prog b{font-size:22px;font-family:Cinzel,serif}
+.main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+.doll{background:linear-gradient(#15110c,#100d0a);border:1px solid var(--line);border-radius:14px;padding:clamp(10px,2vw,20px)}
+.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(6px,1.2vw,12px);
+grid-template-areas:"w1 . helm amu w2" "w1 r1 body r2 w2" "w1 . body . w2" "glo . belt . boo"}
+.sub{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:16px}
+.sub h3{grid-column:1/-1;margin:6px 0 0;font:600 14px "Source Sans 3",sans-serif;color:var(--dim)}
+.slot{position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:6px;min-height:96px;padding:10px 10px 8px;border-radius:10px;
+background:#1c1711;border:2px solid var(--c,var(--line));cursor:pointer;text-align:left;overflow:hidden}
+.slot.empty{border-style:dashed;border-color:#2e261c;color:#5c5142;cursor:default;justify-content:center;align-items:center;font-size:13px}
+.slot.tall{min-height:200px}
+.slot .lab{font-size:13px;color:var(--dim)}
+.slot .nm{font-weight:700;color:var(--c);line-height:1.2;font-size:15px;overflow-wrap:break-word;hyphens:auto}
+.slot .bs{font-size:13px;color:var(--dim);line-height:1.2}
+.slot.sel{box-shadow:0 0 0 3px #f1dfb6}
+.slot.own{background:#14200f}
+.slot.own .nm{opacity:.75}
+.tick{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--dim);min-height:28px}
+.tick input{width:20px;height:20px;accent-color:var(--ok);margin:0;cursor:pointer}
+.slot.own .tick{color:var(--ok);font-weight:600}
+.side{display:grid;gap:20px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.det .nm{font-family:Cinzel,serif;font-size:22px;color:var(--c);line-height:1.15}
+.det .bs{color:var(--dim);margin-bottom:10px}
+.det ul{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.det li{padding:3px 0;font-size:15px}
+.det .props li{color:var(--dim)}
+.det .imp li{color:#b9c8ff}
+.det .ench li{color:#d8b4ff}
+.det .exp li{color:#c8d4ff}
+.det .flag li{color:#ff7a6a;font-weight:600}
+.det ul+ul{margin-top:6px;padding-top:6px}
+.det .hint{color:var(--dim)}
+#shop{list-style:none;margin:0;padding:0}
+#shop li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
+#shop li span{display:flex;flex-direction:column}
+#shop li small{color:var(--dim);font-size:13px}
+#shop li b{color:var(--c)}
+#shop button{min-height:36px;padding:6px 10px;font-size:14px;flex:none}
+.slot .pic{flex:1;display:flex;align-items:center;justify-content:center;min-height:48px;padding:2px 0}
+.slot .pic img{max-width:100%;max-height:64px;object-fit:contain}
+.slot.tall .pic img{max-height:150px}
+.slot.own .pic img{opacity:.55}
+.dhead{display:flex;gap:14px;align-items:center;margin-bottom:10px}
+.dhead img{max-height:110px;max-width:90px;object-fit:contain;flex:none;border-radius:8px}
+.det li{display:grid;gap:2px;padding:6px 0}
+.det li+li{border-top:1px solid #241d15}
+.det .meta{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:13px;color:var(--dim)}
+.det .rg{color:#e9d9b0}
+.chip{display:inline-block;border-radius:5px;padding:0 6px;font-size:12px;font-weight:700;line-height:20px}
+.chip.pre{background:#1f3550;color:#9fd0ff}.chip.suf{background:#46301a;color:#ffc98a}.chip.cor{background:#4a1d1a;color:#ff9a8a}
+.aff{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}
+.tn{font-size:13px;color:var(--dim)}
+.out{color:#ff9a8a;font-weight:600}
+.roll{display:block;height:4px;background:#0b0907;border-radius:3px;overflow:hidden;max-width:220px}
+.roll i{display:block;height:100%;background:var(--gold)}.trade{display:grid;gap:8px;background:#120f0b;border:1px solid var(--line);border-radius:10px;padding:10px;margin:0 0 12px}
+.tr-row{display:flex;flex-wrap:wrap;gap:8px 12px}
+.tr-row label{display:flex;flex-direction:column;font-size:13px;color:var(--dim);gap:2px;flex:1 1 150px}
+.tr-row select{min-height:40px;padding:6px 8px}
+a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:inherit;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 12px;min-height:36px;font-size:14px;font-weight:600;flex:none}
+a.btn:hover{border-color:var(--gold)}
+a.btn.pri{background:#6b4a1c;border-color:var(--gold);color:#fff3d6;min-height:44px;font-size:16px}
+.det li>.tf{grid-row:1/span 3;width:18px;height:18px;margin:3px 0 0;accent-color:var(--gold);cursor:pointer}.trade summary{cursor:pointer;font-family:Cinzel,serif;font-weight:700;color:#f1dfb6;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;min-height:32px}
+.trade summary .tn{font-family:"Source Sans 3",sans-serif;font-weight:400}
+.trade[open]{display:grid;gap:8px}
+.fg{margin:6px 0 0;font-size:13px;font-weight:700;color:var(--gold)}
+.frow{display:grid;grid-template-columns:22px minmax(0,1fr) 62px 62px;gap:6px;align-items:center;padding:4px 6px;border-radius:6px;font-size:14px;color:var(--dim)}
+label.frow{grid-template-columns:22px minmax(0,1fr)}
+.frow.on{background:#1d1810;color:var(--ink)}
+.frow input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--gold);cursor:pointer}
+.fmm{width:100%;min-height:34px;font-size:16px;background:#0b0907;border:1px solid var(--line);border-radius:6px;padding:4px 6px;color:inherit;text-align:right}
+.fmm::placeholder{color:#5c5142}
+.frow.cor select{grid-column:span 2;min-height:34px;padding:4px 6px;font-size:16px}
+.tr-go{margin-top:4px}
+@media(max-width:420px){.frow{grid-template-columns:22px minmax(0,1fr) 52px 52px}}.done{color:var(--ok)}
+.note{font-size:13px;color:var(--dim);margin-top:10px}
+@media(max-width:560px){.grid{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"helm helm amu" "w1 body w2" "r1 body r2" "glo belt boo"}.slot.tall{min-height:150px}}
+@media(prefers-reduced-motion:reduce){.track i{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div><h1>Gear tracker</h1><p id="sumline">Path of Exile 2 · paste a Path of Building code</p></div>
+  <div class="bar">
+    <select id="builds" aria-label="Saved builds"></select>
+    <button id="ren">Rename</button>
+    <button id="del" class="danger">Delete</button>
+    <button id="newb" class="pri">Import build</button>
+  </div>
+  <div class="bar trset">
+    <label>Trade league <select id="tl"></select></label>
+    <label>Listed <select id="ts"><option value="online">Online sellers</option><option value="securable">Instant buyout</option><option value="any">Any</option></select></label>  </div>
+</header>
+
+<form id="renf" class="card" hidden>
+  <label for="rname"><b>Build name</b></label>
+  <div class="bar"><input id="rname" maxlength="60" autocomplete="off"><button class="pri" type="submit">Save name</button><button type="button" id="rcancel">Cancel</button><button type="button" id="rreset">Use class and level</button></div>
+</form>
+
+<dialog id="delf" role="alertdialog" aria-labelledby="delt" aria-describedby="delq">
+  <h2 id="delt">Delete build?</h2>
+  <p id="delq"><b>“<span id="dname"></span>”</b> and its bought ticks will be removed. This can't be undone.</p>
+  <div class="bar"><button type="button" id="dno">Cancel</button><button type="button" id="dyes" class="danger">Delete build</button><span id="delmsg" class="msg"></span></div>
+</dialog>
+
+<section id="imp" hidden>
+  <label for="code"><b>Path of Building 2 export code</b> — in PoB: Import/Export Build → Generate, then Copy</label>
+  <textarea id="code" placeholder="eNrtfWtz2ziy6O…" spellcheck="false"></textarea>
+  <div class="bar"><button id="go" class="pri">Load items</button><button id="cancel">Cancel</button><span id="impmsg" class="msg"></span></div>
+</section>
+
+<div class="prog"><b id="pnum">0 / 0</b><div class="track"><i id="pbar"></i></div><span id="store" class="msg"></span></div>
+
+<div class="main">
+  <section class="doll" aria-label="Equipment">
+    <div class="grid" id="grid"></div>
+    <div class="sub" id="extra"></div>
+  </section>
+  <div class="side">
+    <section class="card det" id="det"><p class="hint">Click an item to see its mods.</p></section>
+    <section class="card"><h2>Still to buy</h2><ul id="shop"></ul><p class="note" id="demo"></p></section>
+  </div>
+</div>
+</div>
+
+<script>
+{
+const SAMPLE = "eNrtfWtz2ziy6OfRr-DNrT11tuI4BPjOTfaUn4kzdqJYTjIzX1IgCUocU6RCUnY0p_a_326AFEmZlCg7O6vMOh8YC-xugI1Gv_B6-T_fppFyw9MsTOJXT8i--kThsZf4YTx-9eTj1ekz-8n__GPwcsjyyfvgcB5G-Ib-Y_DTS_FDYZnHY_8oYln2jk35qyefw9ybTOZxztMnijdhKfPgz3N-w6ODeZ5cJD4ABSzKOLyu0C54CoRYuniiRAj76oljPlGmLIxHiXfN89dpMp9BA58oOUvHPP9UNln9AmU3Ib-VlM8uhu8vr55AA396OYzYgqejnOVKBo9XTw7gQ9mYvwlzQGHRHOB1Q983VPvJ87UYh_M0y4_ZFP7sizmace4vgbV9qndBDlN-EgTcy8MbfpSG-dGExV5VDyFdiFsDX8yjPJxFIXZNgUC74N_cpa2qXcBXSc6i4-GogtUtum-qhkPXoyRVT6ibIOv0O4GP5lEEElqHtcx9HRpiOxZxTGp2YV7yjKc3LAep6ldTMnXDmPsHN-Pe0pRy9j6QnX3J_HCeXfA85VlNTJwu3AsWs6Mkq_hlrAUdivGUNzDUDQgj7iUwlusoxCH7xOxRUTt6Z43nYcD7Q271MQXCtq2533ecjPrCbU34fg36zNItILdibIGwTWsuQWH2gxwl86gnZF5pL0JJ93D-2oBUtS7IY_6tAtOcNQQbkN1Vn8W1AaSvI9iEtLpbeJOgXuqhK9PQnee8p1I9eTOsqjcNR1X3QcnbGiGdjR5OFlnoseiCfQun8ylYiSt2zeMan3WDdI-z8SSPQT13YWvQBqML-zRM-b0Qj5LIvx_ihCVZ55eapt3J3mOWXsc8y3oMEWF2uN8fYzQL07Cuoo31kB_jtKijwumLUSiIqlH7BqE2VcvnOo1a45RtrnGTvBcIfRZ7lWlbR7btc9ZUgCiXoLLQkXMj3hunmwdr_CBZ2ZjHRY2LSs60fWsd1jnn3uQ1uLtQW90_VTciHUwT8LbFeN4C63iesoZKIeuMfM2_NMnarkToeleu9TnaunJNBU2ULboFEdu7xbD311a3dbcskbbqliVW_245iXk6XowmIY8q7tm0D3jJhSM264EpurWO3qt7m_W1sb4X6tb8v4O8VT_cwe7fH-gd9fOhtmTHZT3oXAvVTrgz7jy5YVn906iu6usHd4FRFwCt278BaJ-vxJBW9xDgEefboQzT5HcMm6Mt8eBbougeKPet75gHEeIl8SUIU1wLF0Fn6fsadcwNqCtVdVv8gxTEvRbdU2Nth0rwRn-qmzw_mQa55P7ca4yMbtVTJjcOo8S7XvmU7gYu0QTvt8M9yHPmXR8n_ni1l9b38FYYzQaO5rMZmCYcH30JoEML7l9Yi3osYzPwexjeddVNnXWOb-8KKuDVCnR1o0Pfu5YVjP5VCV98pZpe0KtVbO7PC1CgU3AtRArvIqk5J_tWt9PYwPo8AS3xMYPvHF2HUc3y7Jum2m1rh-jcgOy0Joc6FfnpPIp6pawEYM9E2jC5Bb5NMNmabQcNAVOlTjqbkvL4j0Vv-g3wXhWcxD7YbuBl7zpWMdqqOZwHQaa48DwH0Sr17WHK2fWecshTcE3hjyMWx6HLojCbKmdne8pJztOYRWij95Q3PK29OpvO5hBxLfYU-XaUgFebLhR0FOBXnibxGFBYmnP4_SkENwagBernJAqUIei5J4qXTF2WyybBrzm0o_ghm30VTsG8Ztkxy5niF9mETywNWZwTkVVfKaSiMIN6vUlJtvp1yqLIhYpFqUjPn4YRfOMxvEMGlkx--VxMEuBfRyzyMtGWs3g2z5VYZP2nYeZ9QW5i8h5o5amYdzg5PT05ujr7dFI0v46S4Xj6Es-nLmax5f-YjSlAR9LQAkeiiM0y7i8nG0L4UwzGEUeTCrXN3UxCv3ryKeS34uUxz1kYZb2ogUNazgnUaQk61bs-lKC3vTREIa0TOpnOcFhxH4W0X5NEQv1OY2RL0C1EQejHKTl9UScljeoRy3JwY_pRORKJijoRLOn3KTAyWLTC2qKsd1dfLWZcMu8uU3J4l4ETFAah15_BtWmRBm88GHTMW_SicRjd4a0s6oM8TMIMva46dlHWi6vjOMxXuSrLeskX99iiiS2L-iAvg7kmgWVxEmOI14fSScQPwgit7UrPvktiIeygRpYAfQhegCKS9n-F4Pt8wtPyTR9KMEpkDja7M3rK8l68Egm0BpuwpNe3iIRNHVWU9Bv14Z0RW5T16pZGTqKhyupvemrEFRKX8zj0RHEf_NJTbFAQZT27sQikGl0oy3pxooytG0woCnsNNKGyD26S0L-rbVZfPpigiK6-Q7swfPoOZJbxci9apxHLrldGW1HWiZ6n8zXYHyHGBy_rYURwvD6MAg7bh1FAT3baC_vyjhtzudZ5qTCX_vVqxWOe3Rt_6Yvfm4KMGO6NLgKa3qYDJBbDtjbbsXz1MFqjfB4vk5E9PmpDq3rojv60pKHd6kPl-C8m1O6qNvni4YTADXjT19_spLTMC0AYFuWTYZJEDyO4OqPYows6aWG6dz5jsV9Se7-Nl9_NvSTPgKgI344xrZw9qJVg_qeLGp2Xz8t48OVREgfhWGFy-ZP4MeI5hp-ivmWJqACXf4V5xIWNYPMoF0DNAPHrnGf5gZcr9BOEqXyhJIECYqpcQewcZxfch1JpmotoU1P_poSxBzE8fI4iVKZS6AQF3VLuD356SooXoygpfKGOWrVPPE6AQLqY5Zn8-zhl8_Ekr2qkRr1GVPOKyN1zOb6VKr7qqEQ_cKF3EmiaMkzR93-d-D7E9_itb-dZHnq86_vQLCnlJIESpNC-uo3pqvBkwZH4G2DHdZIyXGfAIgW4GXpQ1FXZ6yhBMOk47SmFA6RA2xXpESp1l7Cr7jfQY5nyPlCuoBuPOfPfjUHQJvP_YrMk-3-ZcsWzGnOfAnPzRMF8qSI9vkrP9a7himUMpGRtDZgwfUgNt5OEra1gmSvtU8sZrriM5j5X6IcQuDPiNzxWhhDosjSrSBPaEHbQZX5yG1cCURe9YcQ8PgEInhY1HU0wf4JpgKyWe-mGH3lJ6k22QZiAI7oFPC5FCnHMHCVpOp_h7AqMPCAgDPqSgLqWAiiYwyTLTuHVYZoI5VVimmswfT5N4tMknd5p7xokjpqwDC5KBFs1tQ0oIqFdZptKPK3MRq9HK2OhEm1T81CwV6tyTKMH1rDOO60HwmrTjI1tq615XSL1wLnDuj4V4XTXZ87EupzVTqabCBTzZGAnL1lcr9raiFmO9f6VLePNpQwSaxNbUENu382ItVU312e5enezWC9eGyB0E3ypKrf_oCXqVl91Z-ar96c151G3aWmRk63kaE1VoJoyMAgyjOklR9Pl4vCjeQrBU97M5lTKrReN4xC8ZqRyMJ0mKAJ-L33eQuA1PJjP70MDgybwkcC4AZ1osSW2SMovPmb3JxBieCTS9971ES5DGfEoqBFZ0-FZOA6j94HovzvmrEQ7AlcvmV4kfhhAdSKJowCz3Khyy9vc5Z8E8vMWbOFyP1_63NJTF7_wz7PpLElzhX_D_4YszRfLYAI8SFTLcrPHG5ZNwDxS1wwsk1Gu2j6oI1XXTVc1VN01VUYMx8Y9AoZhS-RzzsY40QbfGvsi94ellxBxTTEYP6FPlHnGX0sfmftnOZ9e8W958ZkipsCyrAgk8O8ijFCySXKLCf5SoiBGLblzy8H_iuvxBiIWoYbg1SXD2bkXysd3Zx8-ngzETFwZUXzmUTQ4DhmMNX_wMQ7BD1POjl8onq_bpk502yUOs7lNmGoHjuVwi2t6QFjgQmlANF11VNO3bJt4xPN8wg0nMKjtDUQjhAp8odhkIP665F9fKOrgPJyG8P3gHr5QyAB6JAIHPM_wVcOzK2ejFaE0BhjHKATcSmi6VDwKy5STb3nKam6mfDMw_6akuLwDyEC4c4tvhkkOjBOx1DF3xSQo-PG_JvMB1RsOpdx-gROX4TXEXJOUZyjXQuJA1IQpLEO5FH-INaWlQDcg6EYIbSOEfhfi5XNkb7OzabOzLw8uTwZHDIZttMimypCB6A1OpiB6UaOjDUJcZjIt4CqlnFDfcFXb8k3NtAw1CIhJLJNbjq8HPiXMcFwQd0N1DQsEhOuB1exotdHRja4lTSYXrknZk4dJPM-UIEkVOUVX9iPR6lgr7xohaEHoFhQWUAdf2E1us0EbuhSn3e5NrXXonmKo-y7JJyCfbaOWE9OzDKpyrnHH86mlGb5qG7rqBZoWGCbXLd9yHQDxfI_5RDMC6nPXN7lju5bB1o1auZ7jhTKaQhi4bgwPWZaB-sqA8YpEwiEHHT6FIF85yDLU4orHYsXlykEEOhu14QA7LoF40OU4-CCkibkna1AWEGkoecr54NWrV7gyQQGNnSA6VIFarKrmPfiQ2f8BsEERTfXs6bY-0FdG1Mn52dHggo9ZlExZHDKvrQs0i1lc1XTbIqArLdOzgcOG7zicEM4t13N8z_MC3bBc0KpU93XD8CwLOonCwDKdRheYRj_FSQf_C6oNQor8nyVDM-UyCaO28tEsZQuRvxjCH1vyafOIaOOk0aKbIICE8er7IBNvk8UA833PzpMMtD2bzSbgKdW56oDVcRk3LMdzuMtci1qmyUzVZ2CSKbMtz3QCynxQT8xmOgkCRiwYAobrWaCk1HVaqinYTXPUyATJJCpKGQxB9FCUQtQVMRlfE_h7i5zZOuwP8j_CNCzzLKOczwZH0KwJtOkwSfJsUIROIDDUrLPNJVZgBBp1dMcxNFuzmeYSEEimcU91bFATBKTSBXPucZVrDrGZ7XLV9Rky06JNttHBh7lYugMCpw7knlbk2-ByHvMXyikDQYrKVmJZ6WSAVwXGp-I5iHW78P5vClj_NNY4ASugYDZ87sNoUDenhAaavoYw6MJGXxdpPrnadfCUqAQ10VSmvUUGUjok1URfAavwr8AlBNY14auskHomE2NMrOmu-TLDFLNdOLzdRY3qABdiJagWpZOjFAFBDQp-4AzBupF8L7u0AmFshDA3QlgbIex-A8Vq0ShC5EYT9GhHUTjLpP_2iWd5NUCo6dj1EWI7nmq6ng76wyNaYOqarnuMB57uB7oW2MzUDU_XLcPzwU1y9IAFtsbA36Wu7VHN7DdClmMEAkGQxFQ5S1EgoKizvBotVsOR0laHgGY2XJxNaequEfRUV-8IeD9QzP0PnmpUFK4IO9HoulGFI-RuFhrK1c7k8cZRR8y2UbdmbPxgkm-3SP6n0MsTUHNX8zQeHEx5PlmAIb3ED6_JOsSvTPPAgjo26HfPU33bNzxT556nGS6EujqFt5YdcIcSW-eGQYkGVlc1LLATK64JyHqXQiegLouOxdRto2eJZeCLcq1ZpV9N0iI-TzHVj8oyipSTSKhr6OSKXgaioreLkGF1ixC1GkL5Tba8BqGUGQUQclxYNvd5tkMBw58jnm3C57T6Jxdgv9woScARlqtOlEMe5YNqtlHorZokUktXia-7vu8HwnMDx9i1XZVTUL6BGnDKmWa71NbBn3NVlYN1Bh_ZBC1sco9p3XGKseJavGGZotXmPTPh04F-EBOGlYMAPmcUgjCcxSgBebQAmmMmswUf5qF3nYURANZKR6sFrzFHUP18y3w-AK9bQe6UXpF4HYITPmHgNmqkLodcupczkDp_jp8AFuEu8gKjIYGOwdCZkiVTPklulTH4CDxO5uMJrp1ORaYD5N-dw3-TMFN-n4NGAJ8hCGV2A0MtHFbonx3kwIylM4uBVoYR1KPAi3mwu-r2kE_4NME8A_BtNjhnM2DwwXQe8bwu5YFu2m5gUmZqge57hu_p6F17JvFcKzBBqP2AeKZlQ5nl6h4oXYcxVdV8jQSmafbVt63R3xvwLrGfj5LpDIJVcCSfEqF6cZIVRGCMScSBvtY8E8tsMfTCzssVlfBLu0Ozj9Jund_-jxO4-zkAhLSI5CiJwMFjqd-W49Ns3TBc0zRM4pqUQjANrq5KAmJhIlt1PepSj0NoqNseOLyO5tvcsRxKLV-nqtc0_JbdneNbl75diaWboka70nSr-bxmoFeJV5ES3O2kHqHtCXnwTZO01PKnEbosg5N4nIKShwgf_CSe1mJ8C0KLeqZe51z3fJXY3IP4nbquasEPalvUIRom7SGyN7jLeaBatuprmsVUj_uU-p6j0pUYX69FMPRujH_E_HDM4rKtJ7NwBnpnUQG-7dRSdwKXYwjM0mSRCUVxMB9LWZGEMDOPlinEtoGm8ER8pDDlLb_lUQHVpvYOAgijQiELr6FLgJLIzbyQH6gQB2RpnmH-VDnlLB1Qx1kjlk1pa6SPn1Kh-Y75N6wwXwwOfD9D-lCoaYXnW4T26PAK3KyYxBB1g9b0WBrjd91OeCzsOs49wFfK88EGlyAA8bOrZI6pnvvI9g-t-1YgnJ5jrD1zfs5uQsBeLlaS9gv7IwV5zucslmvYhFvYSBBw8EExAtIs2zJMDrGRodsOpy7oxsAPmKNRzKFDmepzDwpcXSeOy1zHD3y3mXm0nEaCoBoqutNUpFfoskkX1Vvmf3AaFxy6vHBWMxgdWZmU9JKl42oZ1dyXPDmgdHPbhKhnBpfobUbnGsVVbB0eHM-58Cs_s2Y-nBoe5wxcetUwTGbpAbOZhQbJUiH49HVbp67DqOP5BvFdgLAIY3rg6a6mmxCbrmZu16Yg33B_zG_x9D4xzxD7KVvNR34OMz-Z9tdST0VcKrUHoLPyg4ucb1eO5CD1JqBH0jK-AK8-THycdwafB0ISUCwBw9UN7WrKlpVkyFKEQa2hqa1Tn8KJKsyfgKNmvylSrTE3hnviStWmmXedOv0OG8pFIE1-yCaQ1iYsMYoWjMDryzHO9h9Vly_WUrSpLlxteY69c87QRA7AbiYRWo3SK6oPN9_Riac5MOAgztBVm1i27hCTggNADQg4bAgwdNNjvqVbHigp1XADaoBLYGgOqrB-w61Hzh_jjwJoxL6yW9YKNbpe1DOdVn0oGp35x7tDsjTNrWPSUDvnkBU2BnnFXBmDUZSkSsFKXOwNGrarBfbf8FhQTBRBQ5CCgnOSvlzGCfKd4srmcgV2Zd0lZFG8SlsMnPbVDcXv4lsLpzdr1RxUFRFfkmFg9XUe8im4OI101-ogpN0-jl6zJJc8SphfvBDbHUGNOftEjvQVoth0kUFG4hWnBAWmuEmUQ5VFiFhKsZLJSTTQmj-HmMJnXor7WjkoPlUu-QYMNIVo6-ZTLgQIV9hIgoLLQYhLhH8oTbDq1KmbQXpOJpL22cRLcKpFnzEwkWg0cM1WLHNkjfSFx20G0SFEEcS1A5y0hj88ndHAwryFznTTcUwvUJkf2GDXfeZT3-WqA5Gm5pidqsSq5-vUZuZY-DjLAYMSAQKzMjjFQsLBEMSGZ5mcCZPuXLk2XZwqgGtJYDRk4qhHIVa4AqaDU1an5sVzAkptdfANbJZI-93llmfoHrMC8BRt2-Ms8B2q65x5ngGllkcciLdVYhA3cFzPJi5zTKoGhmubvsNcX-2cSKpzi6zlFnKJCXdQMoWJpU-lmngfZ5HYw6H481TMmAjQxsxIK2_sVt4MWTQt-XIMymMKbspoAoRBqXt8lqd8cAgaRcHt68oZ6MwLnjOf5UxUkT3_LJatZc_fx_wNaMvyZ4GbPT9N5mnxw2QD2b_wyUZj7ZJvBHoATqINzDU8zfAcahJq6k5gqdQGeycsnUm1gJi265uGE9gGCzSQYpc7TqeEkpbQ95K5LojYmZ9E_b3H5hKlImnWYVQuQkzTlanhHhPaQsRB209xkq90v9q9yfKIDkxIh3JpjlhUUx7WovgclLdMEFIDTVllC-qhLCb3ytxetRt8QLXKUMhZ6mIdRK1cNKkMV8ptgIW7aLWavUbFxYfx5RoMIXQox6-jBGytlD2I2NValZLff9V58R6Wo3VAOy2h3DDCtavKz2BfQd5BeaxOHjJGKYwmj7sQ4ZqebehM83RQb64NUS7XdF-ziKWZqm_bDMaZTxzbdAzf5D7xDc67p2zMFaX2VFNbs8PUbg6JyK-Ekqgds4pOSwK7Pfn8VOuYSaR690zi4xSJWJDfkKeLg9dnR4MR52KZovIxysMpaivhwsmcRmE3PvHUh1HddDos3TBZgMYyCMBYWoahWqYDjgUBZ8RyTdUCG2oyExcocUdj1PBc22UgZp5uBuvily6RU4UWyhR1H73nYtckTsPJY6IHhromoVJMGC41858mEq1dQdq64jCBFoYeuEZMLISWs6FFH8DLPJniwUr1blAdSgydAGvRXwlUHca9Sz3HcjUOrFZVaqiO45puoLuOwbimWhomxizbVClZ8f0sUnVDI-llrvNmXGAoOPmnafIHjwcFexVolhQkAYcYA-PO3lfsv3Gx6_W-q6nbU_UXizTMlI_fkhSsCrQnV97gtPcyN69btKE0HYszwrlDVN8wwAMBJxG8RGoRP_B923VAXQYuVV2DWq5n-I5lMc0Ct8ZkxLXU5uJqa8P6u6s_2DTJl_s98TRyUGap8PVPeZp4aP9rnvcK91fzXiLhU2zzFgd7DQxt7WShYbbqYP2uChZGuseC-xW4lZC9iNFBilkufF9ozDnEkSLw_JHUbqv8aXhumzjHrGsxOO6aniqv5yz1AWyAu9oFAkTUHHN5crmXXBCGEkMGjYVgoAW1gdyy8gJYC85lPXNTnKH2Aj1EVIz7ZLVI31eromK71UCeSwZ9tXyjrRfaIU-FQ3eY-IvVhW_N2FC_I6FyKVGvFWtUvSeokNemU33JwowvV9OJznwBffnP_yaG-oyq6t_vrsdrW4ZX9O4L7Z9PjfqUeo3i0_-m6jNN_XtzoqkBQLDKv2-Yb6_VRe7GI0rt1hD0z4Hf5T4ZPCqwXNyMBhEG5FIlSCaWlEmRKC_fFqQRyejCod04EIM0cP5ayd9_Scqn-3yJu1vEfnqJa6HE7OqZDPHF30P34-U5Hogo9-_JmFxZbtVr4hhrcZTRLZu1Iqob8OAztFZEVIndmHT7yug9G0nXNZK2Yr7h0ZTnrRhWK4LQh_XDulbZ314PxMI3PGvHIGswGvPqHT1udjQ0yTsqbGeiXCfVitEuhhiJdgmh042xjUAIhPYOba8B1ze29387l6XL3fER1hqU9q8g5hqUDsFs_3IZj3U0TFuDsg17Dzq_vRt-G_rnfLwVfYSv6AuZP_MBog1WDgyqWTZIZ5z4XKoi_LkNAU1zbKciIH9uQ0An1NQqAvLnNgQgnKNWRUD-LAig4yX4hq6QvMzuXSKOxIHCdzUNJifv_i_ZArGmyb4LNt0Cu1Bu96kWtFoTT5pbuaP8p5dXKfP5SJwm_JljZiiTZ0KJ5Db-9S7JuTgsGEvLHy_FjnNwAZPbA_8GnbOrJImy5RZ0NpvxuDreygc_PoxZcXJjJI_seln4Y3KTeHEacF4cgCwM_ms-PZf3D8ZJOl3ec1R_X_jkYoDg3nK5tBheVG0RW87nM9wnD-WYxod3B-fneFyyKMoOF8fDUbkNvVF4ii5udb0cHtYtT94qWlvfnS4LV_f8g5OKBwGdxcXB4LVd-i5-mbxX8aDigWDASpk4oKs4BRrPiC5ayvFo6OXfWvG3PFbgJXyD4smEccFE9UlZUDt5zMM0kCAtGy5PiVrWUS-kzcLlJ46lilqZF0EePhetx24sc46fWTpb3iqJVg9HNl5_UDuNXpFAX8uuRY0v5lTP_BoUAsljw5-IM8OhN84g8vkGwhJGzaKCfaK88NnvkCrG1K7wbSmvB6nHYn7Fp7Pk6japWFfn3CWbhXLhC3Lv7KzGuzrrCqICugCWDBSE78fDOrGCPlLbUWZe4CYYXKYjZ286GbqEU_CWyI0cXYIj9INZ2qC2-zy9mqTAjffB1YTjcodOnkq4MjeDoBv5ukL6wZxdobf7vD2Ls1koJxg7-VpLdGziZwX6YFZWpO5w8aXU-o82cYNNPMQ9NxM-rW5ZxlRE1bG19-2mcAnwMDNY1dM9CkiDTfIT_xwuXfLZPJLHqRVcQh7UbF_1vp1LR3gBx_tgCfcwZlXVPZq4v7SJq7H0MsyRM3iSqxCmDiesglIKsLVe2ArRB4rlCrWikh1laDFPJqfJOiV0ZTZtk4Q2iD5YQhvUHk3cPZU3rl-UlyK1Rny1S5PadXeJvxwc-EIuL5Mv5d-NFxU3Vwtr7LyXTCy_ZkfVVDIFXzETq6XFBZutWkoALVewL2HXqqom4QdqqiaxHVRUdWv6MZ1fZ6Mpj-RVkW0cRZDlUoUl5Dp-Nog-jJsNUjvOy9EMNGoOWnmS8g4bWuRHxRVuoPA3aPzafW-FvpeU78fKGrUq_OR8Z_08odfERa3AWJZNuj09AalIqM2O3irdhzt7qxQfzek9zWnt6sKqq_VGMkBCKBKk3ajWqDxM-dSb89iR23TkaMbSyilqRP3Fq_auEy8f1mmS_o4qtWGI98ivMRASYLNpkHDfwSpIQj-CQfgURrhgKhumyWrGpMHCAq50Werg6zh6l_zD5PAuvR13Xx4nYr7nQOcprurDHTudzATJiJJ4jOtli0023RxdwpagpR54KFu7CO9utupzGPkZHqCTrdGjI_gSXt13M53hQF4nqxXV76BUK2ItinUXfQglg9AAr1K-gna-0GxTJU92qfMLt-Ig83iMN8ktipur5cWdrXnz-t3WXV1fEXmgz1FrzY4qJNxEdSHOsVi0jxixy2oJsW6o1Eg9jG01Qk3b-G8aIuV6ml33s5fj4SiaI_eKS0s6kpAFkLKE6phGatB6WMeutGs37cjJtxn3w7zbPo8meAHJ6TzbnJsXoAj5YHu8pLT7Ps5REuNNNeKKFDkZ1zHPUYMTk3Eb5jlq4NVk3L1FcYXajjvhxYVXPN-wKEJo6xrgRgldIfxgOV2h9wN45HjYXIR3GeC-m-7VJst9OSXo5lUnJUqJ8fDFJ6sUdyWjuN5CimW5qztLdtBsHkJwxmv5qWaKcfm2Y1GKfP3AJSlFHffvTEHxHl0pW3gnIqg6Vqt-NHqzihGQoS-I_aLlYJE9pXmyyE4mJ8sjNqr-t-v9X71uHfTl61IAar26xNxVg83iGG_SDbNp96KECmbzioQKtqby6sa3Ath9A_GGpxt4s4TYyJklZDtflq93nyufcBIbPrOTKSXARp6UgO0sKd_ufPpplKdJPBZX83G_I3AQIMoSZm3kUCfXolMa7_tHyeW16_-GTJKwGsX2xhWbQV-0naC8p6weobyTZqM8jhhPBO4KtesnFnf0e53MA0ObeoN2c7Ac4K52CBFQhrpXzi-hFATbqEgaRB_sazeo7b4-fgwQ_1WcxbsimN_JUPl6Ixsl2IO5J8nsPtOO-TQBR2ZSfOyaNU8VpNJv3VOF8PAxvkLwXxBOv5eHoSoX8ipscVdRImed_2WTNaIOf02QJfhQE47itxAN8feKcNwpo42yJTPaurmjS0_EhfFFQ3dmAmxjuEtXXBeqvWie4rOntB_js4v5Dtkyced217R-dVBO19CsaDxwrqzWmH9r-qMzl9Wa_pDJrBV_1nixcuT3nnLnzO-dnDcq2lYcPN2586h42-HHNmgcTKdJS_iyWtOuZkZAV3PcBM-6M8MCRpFAm1MjFcGO1EgF8CNsK07zkEV91gYV16f0WxtUALdzqA7xOBm2Mhn2485w_XvmYbaaXNm9lFMSeusSkyXA5nnqArCdM-Xb7-Ie_7stdHGmWqGQdtEKy04o2rl0F9pt8fLuhdEkyTv6WOxAKAFbFEV7fbsp8r_xdDYJM3naTbvQS5AylXgWB2y6YeFSg2gLgxrvHzcbSco_7g6iPzs3sU3CYecStaLBtaTFGm7VoDZzagncMt5WIHZ8xB2m82IqrHvILWE2j7claNdoWwLswhriFET5pqJe_BytNT0lkLDS1c92-9zP5O_mbn-WTxgu9--aUV--Xj-ZXoA9cFKoJPNDhQH9Y4B7hQDfex3Wzh6nNI7FxWbt7BRv-SYWSqiH8U3S2O0zOnBXZ5CkY-6vyWiUID3SGSXod9joVJL6zw5M75le_p4x7L_SZK7Jn643nFuknn80o_q4uvwvkea-76aRx4x4S0b8Abtlf5jk-V9rbf6jlb6_lX7cJPYX2yT2uF7tMevwmHV4zDo8Zh1-2KzDrkXOqzuw-oTL_Xar9Vsp-B-4Uee-RyDt8p6eP39n3H1t6-MmugeycMf32_3Ju8vuG7J1bkR7PMrs8U6ZxwP3H--UebxT5t53yjxeCfF4JcRuXwnxeBvA420Aj7cBPN4G8HgbwENvA3g8lfzxVPLHU8kfD9J-PEj7ux2kXfwp7_wufohrvPE86_ICbvE9pLjfGn4oTBwnfQRKOhN3xT8pSvCA6bNYXv4huQjKKGbpAiC8Etop_64BOjipIc4zlrmSTFztnvh4ITfV9T1NI3vE1ske1Q1jjxqmCg-b7lFbt_Y0Yql7mg4gmqnae5pFoMyxDXg4-p6h6s6eQam1Z2iqAQ-N7hm2SvdMRzPgYZA9SzXpnkWoumerDt2zdUfbc1T46ai2s-cQU99zdMB1LN3YI4QYGjwtS4enTaFEU21onm5oDjwdx9ojhonlpgatI5amq_C0oEpi2QZgWQ58BLGxYcS2Ed5xHHuPqip8KlV104KnrcE3qo4BH0k0gKTEwk8nFrSVUpsALzRkDRUfTTXLhqdObcDVdRU5ZdkmcEkVDDOItkdNDSEtFfhDLQqtopah4tOCjwOSFj41VccnsJQ6FJmomgbwU7U0E54OQGpE17Q9qBxLoC-A79R24AlMd6AjVAIwOoU2aLohnjbUDt-AnWM4WAIkAddSLewuKv624Ks1C7tDs3UT4PEsdXha1Man5ezpqgYSoBNKVHwCjE6gJ_d0KNDwaVnwtKDPdfhQCk8CMqFrBtSi61AGTxPar-tQGTxtaL9uEQPKLQ16ExhmQAmwFp8G8FO3TZARHWoH-g5Fao4O_aU7yBNDdYDDBlF1G57wMfBEeTAokU9omwEdo8HTAMqGRmwUQOD9nqGrDoglfAZgQa9hiWODtArRNEzsU8O0KMCYDnyvYWsE5Rb7EVpGdHwiLsgpQDoWSKvhOMB5k6BEmcSBek2qAj9NEAsLnyDHJgrEHnwVNeFpwRfB03D2TJ2APJjAGigBGYa_DWKKI0C8BAZ2ujhojnmhcHJQEp_QzuCte-SLWlx3__HyXOrtSZ7PshfPn9_e3u7PWD5JAv4N7Oi-l0yfz4AQKJdnQg0-Q0rPD-Df4fj6aHpwrB58zN5cfJj-cjQ--Pl0nAXHr8_e_Xar_3qcfBxef3jGTqzrj-zbyDh99-Hz10n2y-uF50aTZ97ZSP19ePT-8My-vb4Z_Xr5s3GSfwn1bxffrvXFH18_DT9cf6Hqe_ty9NvpzfWvv18mp2_Vjzq_uv42tMkp_-hPrn77dGV9-vD2t9ckvfjleOJZp1bwCzkdq9M3wa9mNP32evqWTSep-_rWcMfO_Pq1NfKmn7TbX8Yf-HlkLn4x1eCP1wdcvzqdvHt2Ov3VPZ18oWe_nN06v8-PPpDZa-9a5x-Hxq9fomz6y-itb8W_fR4_-3pyk0wX1755dThbfE1GXyfW19-_5r9_1Z10Ht68PR_P5x9M0z6_UW-8hfPMMk9vT74cfvbeGN_o72-f2bNvC0M7JxeLT398_GN46x_8qpLhlet8-Jlkv__2LFfH2m8xv5oPz4y3b6Kb-S_nxuxqNnqfnNtevDgN3v5uOzfqwfDD7NmRq9tfrofPkj8s8kXjX5Jr6J1Xr6T9KHv4pdxDDOaDlOpaKmKheVHfShUqFadQmYU6REVYKLa6WpIqR6qKQhnUhr4c1rWB2xwiODiWIm_qpbVbtpE2TIqwFWgmxJCT-h5VfaHChXpuqE-pMoVqLBShVH6FMkMFtlRIqIpqSqVQDGLIFsMOB1zZwlHiXfM8K5wd-UsJc-mKaNISCkOrO2TpE60BQ2PQBadXcKCJTK0LzqjBoWLvQU8o5R70dBMY0QVHKjihHrvgaAVngnEyKt-mxsyX7294mobQ6QWRgzxPQ3ee8_KFAj7Uu0IqpG21VQNtH2j0Uv9LbS-1utTbQj-DLRG61AZLUWhOMKcOrurIS5LopBReAtjIpUWXdtrUwRcp7KuwiyA4xC7sTWFXUDjR40tLiujxCA9FuhSFWyCN_Vpz3jDMwsRKU9cwP8K0CPOw5GeDhcBecACFr4geYukpfgr5LZgKlnqTUZ6i85ZNktsR-KnHITh0KUYhWeli_5Ek08KLd-SvX149eWYZdF81YfzD6AD5kC9-hRc61fdBqZjU0RzgHrbr5fMhWJP3weEc3NwwHtN_DP4_Zq_wCg==";
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RC = {UNIQUE:'var(--unique)',RARE:'var(--rare)',MAGIC:'var(--magic)',NORMAL:'var(--normal)',RELIC:'var(--relic)'};
+const MAIN = [['Weapon 1','w1','Main hand',1],['Helmet','helm','Helmet'],['Amulet','amu','Amulet'],['Weapon 2','w2','Off hand',1],
+  ['Ring 1','r1','Ring'],['Body Armour','body','Body armour',1],['Ring 2','r2','Ring'],['Gloves','glo','Gloves'],['Belt','belt','Belt'],['Boots','boo','Boots']];
+const MAINSET = new Set(MAIN.map(m => m[0]));
+const GROUPS = [['Flasks & charms',/^(Flask|Charm)/],['Weapon swap',/^Weapon \d (Swap|Set)/],['Jewels',/Jewel/],['Other',/./]];
+
+let build = null, sel = null, db = null, uid = null, docId = null, saved = [], demo = false, saveT = null;
+let owned = {};
+
+// ---------- decoding ----------
+async function decode(raw){
+  let s = raw.trim();
+  const m = s.match(/[A-Za-z0-9_\-+/=]{200,}/); if (m) s = m[0];
+  s = s.replace(/-/g,'+').replace(/_/g,'/'); while (s.length % 4) s += '=';
+  const bin = Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const ds = new Blob([bin]).stream().pipeThrough(new DecompressionStream('deflate'));
+  return await new Response(ds).text();
+}
+function parseItem(id, text, mr = {}){
+  const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+  const it = {id, rarity:'NORMAL', props:[], imp:[], ench:[], exp:[], flags:[]};
+  let i = 0;
+  if (/^Rarity:/.test(lines[0])) { it.rarity = lines[0].split(':')[1].trim().toUpperCase(); i = 1; }
+  it.name = lines[i++] || 'Unknown';
+  if (/UNIQUE|RARE|RELIC/.test(it.rarity) && lines[i] && !/:/.test(lines[i])) it.base = lines[i++];
+  let variant = null, nImp = -1;
+  const skip = /^(Unique ID|Item Level|LevelReq|Implicits|Selected Variant|Variant|Prefix|Suffix|League|Has Alt Variant|Selected Alt Variant|Catalyst|CatalystQuality|Crafted|Radius|Limited to|Charm Slots|Spirit|Requires)/;
+  for (; i < lines.length; i++) {
+    let l = lines[i];
+    if (/^Selected Variant:/.test(l)) variant = l.split(':')[1].trim();
+    if (/^Implicits:/.test(l)) { nImp = +l.split(':')[1]; i++; break; }
+    if (/^(Quality|Sockets|Rune|Evasion|Armour|Energy Shield|Ward|Radius|Limited to|Item Level)/.test(l)) it.props.push(l);
+  }
+  const keep = l => { const v = l.match(/\{variant:([\d,]+)\}/); return !v || !variant || v[1].split(',').includes(variant); };
+  const clean = l => l.replace(/\{[^}]*\}/g,'').trim();
+  let li = 0;
+  for (; i < lines.length; i++) {
+    let l = lines[i];
+    if (/^===/.test(l)) continue;
+    li++;
+    const r = mr[li] ?? 0.5;
+    l = l.replace(/\((-?[\d.]+)-(-?[\d.]+)\)/g, (m, a, b) => { const v = +a + (+b - +a) * r; return /\./.test(a + b) ? String(+v.toFixed(2)) : String(Math.round(v)); });
+    if (!keep(l)) { if (nImp > 0) nImp--; continue; }
+    const tag = /\{(enchant|rune)/.test(l), c = clean(l);
+    if (!c) continue;
+    if (nImp > 0) { (tag ? it.ench : it.imp).push(c); nImp--; continue; }
+    if (/^(Corrupted|Sanctified|Mirrored|Unidentified|Split|Desecrated|Raven-Touched)$/.test(c)) it.flags.push(c); else it.exp.push(c);
+  }
+  const uidm = text.match(/Unique ID:\s*(\w+)/);
+  it.key = uidm ? uidm[1] : (it.name + '|' + (it.base||''));
+  return it;
+}
+function parseBuild(xml){
+  const d = new DOMParser().parseFromString(xml, 'text/xml');
+  if (d.querySelector('parsererror')) throw new Error('Not a valid build');
+  const items = {};
+  d.querySelectorAll('Items > Item').forEach(n => {
+    const t = [...n.childNodes].filter(c => c.nodeType === 3).map(c => c.nodeValue).join('\n');
+    const mr = {}; n.querySelectorAll('ModRange').forEach(m => mr[m.getAttribute('id')] = +m.getAttribute('range'));
+    items[n.getAttribute('id')] = parseItem(n.getAttribute('id'), t, mr);
+  });
+  const itemsEl = d.querySelector('Items');
+  const act = itemsEl?.getAttribute('activeItemSet') || '1';
+  const set = d.querySelector(`ItemSet[id="${act}"]`) || d.querySelector('ItemSet');
+  const slots = [];
+  set?.querySelectorAll(':scope > Slot').forEach(s => {
+    const id = s.getAttribute('itemId');
+    if (id && id !== '0' && items[id]) { const nm = s.getAttribute('name'); if (/^Charm/.test(nm)) items[id].slotKind = 'charm'; slots.push({slot: nm, item: items[id]}); }
+  });
+  const tree = d.querySelector('Tree');
+  const specs = d.querySelectorAll('Tree > Spec');
+  const spec = specs[(+(tree?.getAttribute('activeSpec')||1)) - 1] || specs[0];
+  if (spec) {
+    const nodes = new Set((spec.getAttribute('nodes')||'').split(','));
+    let n = 1;
+    spec.querySelectorAll('Sockets > Socket').forEach(s => {
+      const id = s.getAttribute('itemId');
+      if (id !== '0' && items[id] && nodes.has(s.getAttribute('nodeId')) && !slots.some(x => x.item === items[id] && /Jewel/.test(x.slot)))
+        slots.push({slot: 'Tree Jewel ' + n++, item: items[id]});
+    });
+  }
+  const b = d.querySelector('Build');
+  const title = [b?.getAttribute('ascendClassName') || b?.getAttribute('className'), b?.getAttribute('level') && 'lvl ' + b.getAttribute('level')].filter(Boolean).join(' · ') || 'Build';
+  return {title, slots};
+}
+
+// ---------- game data (images, affix tiers, unique ranges) ----------
+const D = {img: null, mods: null, uniq: null};
+const tpl = s => s.replace(/\{[^}]*\}/g,'').replace(/\((-?[\d.]+)-(-?[\d.]+)\)/g,'#').replace(/\d+(\.\d+)?/g,'#').replace(/[+-]#/g,'#').trim().toLowerCase();
+const nums = s => (s.replace(/\{[^}]*\}/g,'').match(/\d+(\.\d+)?/g) || []).map(Number);
+const ranges = s => { const r = []; s.replace(/\{[^}]*\}/g,'').replace(/\((-?[\d.]+)-(-?[\d.]+)\)|(\d+(?:\.\d+)?)/g, (m, a, b, n) => { r.push(n ? [+n, +n] : [Math.min(Math.abs(a), Math.abs(b)), Math.max(Math.abs(a), Math.abs(b))]); }); return r; };
+const fits = (vals, rs) => vals.length === rs.length && vals.every((v, i) => v >= rs[i][0] - 1e-9 && v <= rs[i][1] + 1e-9);
+async function loadData(){
+  const get = f => fetch(f).then(r => r.ok ? r.json() : null).catch(() => null);
+  const [img, mods, uniq] = await Promise.all([get('data/images.json'), get('data/mods.json'), get('data/uniques.json')]);
+  D.img = img;
+  if (mods) { D.mods = new Map(); for (const [t, s, tier, n, lv, lines, hs] of mods) lines.forEach((l, i) => { const k = tpl(l); if (!D.mods.has(k)) D.mods.set(k, []); D.mods.get(k).push({t, s, tier, n, lv, line: l, rs: ranges(l), hy: lines.length > 1, h: (hs || [])[i] || ''}); }); }
+  D.uniq = uniq;
+  build && build.slots.forEach(s => annotate(s.item));
+  render();
+}
+function imgFor(it){
+  if (!D.img) return '';
+  let p = D.img['u:' + it.name];
+  if (!p && it.base) p = D.img['b:' + it.base];
+  if (!p && !it.base) { let best = ''; for (const k in D.img) if (k[0] === 'b' && k.length > best.length && it.name.includes(k.slice(2))) best = k; if (best) p = D.img[best]; }
+  return p ? packSrc(p) : '';
+}
+const PK = {}, PKwait = {};
+function packSrc(ref){
+  const [cat, n] = ref.split('/');
+  if (PK[cat]) return PK[cat][n] ? 'data:image/jpeg;base64,' + PK[cat][n] : '';
+  if (!PKwait[cat]) PKwait[cat] = fetch('data/img/' + encodeURIComponent(cat) + '.json').then(r => r.ok ? r.json() : {}).catch(() => ({})).then(d => { PK[cat] = d; render(); });
+  return '';
+}
+function kind(it){
+  const b = (it.base || it.name);
+  if (/Jewel|Emerald|Sapphire|Ruby|Diamond/.test(b)) return 'j';
+  if (/Flask/.test(b)) return 'f';
+  if (/Charm|Thawing|Stone|Antidote|Dousing|Grounding|Golden|Silver|Staunching/.test(b) && it.slotKind === 'charm') return 'c';
+  return 'i';
+}
+function annotate(it){
+  if (!D.mods) return;
+  const k = kind(it), uniqLines = (it.rarity === 'UNIQUE' || it.rarity === 'RELIC') && D.uniq ? [].concat(D.uniq[it.name] || []) : null;
+  const tag = (line, imp) => {
+    const t = tpl(line), v = nums(line).map(Math.abs);
+    if (uniqLines) { const u = uniqLines.find(l => tpl(l) === t && fits(v, ranges(l))) || uniqLines.find(l => tpl(l) === t); return u ? {range: u.replace(/\{[^}]*\}/g,''), v, rs: ranges(u)} : null; }
+    const c = (D.mods.get(t) || []).filter(m => fits(v, m.rs) && (!imp || m.s === 'x')).sort((a, b) => a.hy - b.hy);
+    let m = c.find(m => m.s === k) || c.find(m => m.s === 'x') || c[0], out = false;
+    if (!m && !imp && v.length) {
+      const near = (D.mods.get(t) || []).filter(m => m.s === k && m.rs.length === v.length);
+      const dist = m => m.rs.reduce((s, r, i) => s + Math.max(0, r[0] - v[i], v[i] - r[1]) / Math.max(1, r[1]), 0);
+      m = near.sort((a, b) => dist(a) - dist(b))[0]; out = !!m;
+    }
+    return m ? {aff: m.t, tier: m.tier, n: m.n, lv: m.lv, range: m.line, hy: m.hy, v, rs: m.rs, out, h: m.h} : null;
+  };
+  it.expA = it.exp.map(l => tag(l)); it.impA = it.imp.map(l => tag(l, true));
+  const hashOf = (l, a) => a?.h || ((D.mods.get(tpl(l)) || []).find(m => m.h) || {}).h || '';
+  it.expH = it.exp.map((l, i) => hashOf(l, it.expA[i])); it.impH = it.imp.map((l, i) => hashOf(l, it.impA[i]));
+}
+
+// ---------- trade links (official PoE2 trade site, prefilled search) ----------
+const TF = {};
+const isUnique = it => it.rarity === 'UNIQUE' || it.rarity === 'RELIC';
+const LEAGUES = ['Conquerors of Wraeclast', 'HC Conquerors of Wraeclast', 'Standard', 'Hardcore'];
+const pref = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
+const setPref = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+let league = pref('poe2league', LEAGUES[0]), minPct = +pref('poe2minpct', 90);
+function baseOf(it){
+  if (it.base) return it.base;
+  if (!D.img) return '';
+  let best = ''; for (const k in D.img) if (k[0] === 'b' && k.length > best.length && it.name.includes(k.slice(2))) best = k;
+  return best.slice(2);
+}
+// Pseudo totals, as on the trade site (summed from the item's own lines)
+const PSEUDO = [
+  ['pseudo_total_elemental_resistance', 'Total elemental resistance', l => { let m; if (/to all Elemental Resistances/.test(l)) return 3; if ((m = l.match(/to (Fire|Cold|Lightning) and (Fire|Cold|Lightning) Resistances/))) return 2; return /to (Fire|Cold|Lightning) Resistance$/.test(l) ? 1 : 0; }],
+  ['pseudo_total_chaos_resistance', 'Total chaos resistance', l => /to Chaos Resistance$/.test(l) ? 1 : 0],
+  ['pseudo_total_life', 'Total maximum life', l => /^\+?\d+ to maximum Life$/.test(l) ? 1 : 0],
+  ['pseudo_total_mana', 'Total maximum mana', l => /^\+?\d+ to maximum Mana$/.test(l) ? 1 : 0],
+  ['pseudo_total_strength', 'Total strength', l => /to Strength( and|$)/.test(l) || /to all Attributes$/.test(l) || /and Strength$/.test(l) ? 1 : 0],
+  ['pseudo_total_dexterity', 'Total dexterity', l => /to Dexterity( and|$)/.test(l) || /to all Attributes$/.test(l) || /and Dexterity$/.test(l) ? 1 : 0],
+  ['pseudo_total_intelligence', 'Total intelligence', l => /to Intelligence( and|$)/.test(l) || /to all Attributes$/.test(l) || /and Intelligence$/.test(l) ? 1 : 0],
+  ['pseudo_increased_movement_speed', 'Movement speed', l => /increased Movement Speed$/.test(l) ? 1 : 0],
+];
+const TS = (() => { try { return JSON.parse(localStorage.getItem('poe2trade') || '{}'); } catch { return {}; } })();
+const saveTS = () => { try { localStorage.setItem('poe2trade', JSON.stringify(TS)); } catch {} };
+const round = (v, int) => int ? Math.floor(v) : Math.floor(v * 10) / 10;
+const minOf = v => minPct > 0 ? round(v * minPct / 100, Number.isInteger(v)) : '';
+const prop = (it, re) => { const p = it.props.find(x => re.test(x)); return p ? parseFloat(p.split(':')[1]) : null; };
+// All filter rows an item offers, with their default on/off and values
+function tradeRows(it){
+  const rows = [], uniq = isUnique(it), lines = [...it.imp.map((l, i) => ['implicit', l, it.impH?.[i], 'i' + i]), ...it.exp.map((l, i) => ['explicit', l, it.expH?.[i], 'e' + i])];
+  const pseudoOn = new Set();
+  for (const [id, label, w] of PSEUDO) {
+    let sum = 0, n = 0;
+    for (const [, l] of lines) { const k = w(l); if (k) { sum += (nums(l)[0] || 0) * k; n++; } }
+    if (!n) continue;
+    const on = !uniq && (n > 1 || /resistance/.test(id));
+    if (on) lines.forEach(([, l]) => { if (w(l)) pseudoOn.add(l); });
+    rows.push({id: 'p:' + id, stat: 'pseudo.' + id, text: `${label}: ${sum}`, v: sum, on, kind: 'pseudo'});
+  }
+  for (const [grp, l, h, key] of lines) {
+    if (!h) continue;
+    const v = nums(l), avg = v.length ? v.reduce((s, x) => s + x, 0) / v.length : null, neg = /reduced|less/.test(l);
+    rows.push({id: key, stat: grp + '.stat_' + h, text: l, v: neg ? null : avg, on: !uniq && grp === 'explicit' && !neg && !pseudoOn.has(l), kind: grp});
+  }
+  const il = prop(it, /^Item Level/), q = prop(it, /^Quality/), so = (it.props.find(p => /^Sockets/.test(p)) || '').split(':')[1]?.match(/S/g)?.length;
+  if (il) rows.push({id: 'ilvl', text: 'Item level', v: il, on: false, kind: 'item', noPct: true});
+  if (q) rows.push({id: 'quality', text: 'Quality', v: q, on: false, kind: 'item', noPct: true});
+  if (so) rows.push({id: 'sockets', text: 'Rune sockets', v: so, on: false, kind: 'item', noPct: true});
+  return rows;
+}
+// Per-item saved choices layered over the defaults
+function tstate(it){
+  const s = TS[it.key] || (TS[it.key] = {f: {}, type: true, corrupted: 'any'});
+  const rows = tradeRows(it).map(r => {
+    const c = s.f[r.id] || {};
+    return {...r, on: c.on ?? r.on, min: c.min ?? (r.v == null ? '' : r.noPct ? r.v : minOf(r.v)), max: c.max ?? ''};
+  });
+  return {s, rows};
+}
+function tradeUrl(it){
+  const {s, rows} = tstate(it), q = {status: {option: status}}, filters = [], f = {};
+  if (isUnique(it)) q.name = it.name;
+  const type = baseOf(it); if (type && (s.type || isUnique(it))) q.type = type;
+  const mm = r => { const o = {}; if (r.min !== '' && r.min != null && !isNaN(r.min)) o.min = +r.min; if (r.max !== '' && r.max != null && !isNaN(r.max)) o.max = +r.max; return o; };
+  for (const r of rows) {
+    if (!r.on) continue;
+    if (r.stat) { const v = mm(r); filters.push(Object.keys(v).length ? {id: r.stat, value: v} : {id: r.stat}); }
+    else if (r.id === 'ilvl' || r.id === 'quality') ((f.type_filters ||= {filters: {}}).filters[r.id] = mm(r));
+    else if (r.id === 'sockets') ((f.equipment_filters ||= {filters: {}}).filters.rune_sockets = mm(r));
+  }
+  if (s.corrOn) (f.misc_filters ||= {filters: {}}).filters.corrupted = {option: corrVal(it, s)};
+  if (Object.keys(f).length) q.filters = f;
+  if (filters.length) q.stats = [{type: 'and', filters}];
+  return 'https://www.pathofexile.com/trade2/search/poe2/' + encodeURIComponent(league) + '?q=' + encodeURIComponent(JSON.stringify({query: q, sort: {price: 'asc'}}));
+}
+function syncLinks(it){
+  const u = tradeUrl(it);
+  $('tlink').href = u; $('tcount').textContent = tradeSummary(it);
+  document.querySelectorAll('#shop a[data-key]').forEach(a => { if (a.dataset.key === it.key) a.href = u; });
+}
+let status = pref('poe2status', 'online');
+// Corrupted filter: per item, off by default; its value starts as the item's own state
+const corrVal = (it, s) => s.corrVal || (it.flags.includes('Corrupted') ? 'true' : 'false');
+function tradeSummary(it){
+  const {s, rows} = tstate(it), n = rows.filter(r => r.on).length;
+  return `${isUnique(it) ? 'By name' : s.type ? 'By base type' : 'Any base'}${n ? ` + ${n} filter${n===1?'':'s'}` : ''}`;
+}
+function tradeBox(it){
+  const {s, rows} = tstate(it);
+  const grp = (k, title) => { const rs = rows.filter(r => r.kind === k); return rs.length ? `<p class="fg">${title}</p>` + rs.map(r => `<div class="frow${r.on?' on':''}">
+      <input type="checkbox" data-f="${r.id}"${r.on?' checked':''} aria-label="Include ${esc(r.text)}">
+      <span class="ft">${esc(r.text)}</span>
+      <input class="fmm" data-fmin="${r.id}" value="${esc(r.min)}" placeholder="min" inputmode="decimal" aria-label="Minimum">
+      <input class="fmm" data-fmax="${r.id}" value="${esc(r.max)}" placeholder="max" inputmode="decimal" aria-label="Maximum"></div>`).join('') : ''; };
+  return `<details class="trade" open><summary>Trade search <span class="tn" id="tcount">${esc(tradeSummary(it))}</span></summary>
+    <div class="tr-row"><label>Default min <select id="tp">${[100, 90, 80, 70, 0].map(p => `<option value="${p}"${p===minPct?' selected':''}>${p ? p + '% of my roll' : 'no minimum'}</option>`).join('')}</select></label></div>
+    ${isUnique(it) ? '' : `<label class="frow on"><input type="checkbox" id="tt"${s.type?' checked':''}> <span class="ft">Base type: ${esc(baseOf(it) || 'unknown')}</span></label>`}
+    ${grp('pseudo', 'Totals')}${grp('implicit', 'Implicit')}${grp('explicit', 'Explicit')}${grp('item', 'Item') || '<p class="fg">Item</p>'}
+    <div class="frow cor${s.corrOn ? ' on' : ''}"><input type="checkbox" id="tcob"${s.corrOn ? ' checked' : ''} aria-label="Include corrupted filter">
+      <span class="ft">Corrupted</span>
+      <select id="tco" aria-label="Corrupted state"><option value="true"${corrVal(it, s)==='true'?' selected':''}>Yes</option><option value="false"${corrVal(it, s)==='false'?' selected':''}>No</option></select></div>
+    <div class="bar tr-go"><a class="btn pri" id="tlink" href="${esc(tradeUrl(it))}" target="_blank" rel="noopener">Search on trade site</a><button type="button" id="tclear">Clear min/max</button><button type="button" id="treset">Reset filters</button></div>
+  </details>`;
+}
+function rollPct(a){
+  if (!a || !a.rs || a.out) return null;
+  const idx = a.rs.map((r, i) => i).filter(i => a.rs[i][1] > a.rs[i][0]);
+  if (!idx.length) return null;
+  return Math.round(idx.reduce((s, i) => s + (a.v[i] - a.rs[i][0]) / (a.rs[i][1] - a.rs[i][0]), 0) / idx.length * 100);
+}
+
+// ---------- rendering ----------
+function tile(s, label, area, tall){
+  if (!s) return `<div class="slot empty${tall?' tall':''}" style="${area?'grid-area:'+area:''}">${esc(label)}</div>`;
+  const it = s.item, own = !!owned[it.key], idx = build.slots.indexOf(s), src = imgFor(it);
+  return `<div class="slot${tall?' tall':''}${own?' own':''}${sel===idx?' sel':''}" data-i="${idx}" tabindex="0" role="button" aria-label="${esc(it.name)}"
+    style="--c:${RC[it.rarity]||RC.NORMAL};${area?'grid-area:'+area:''}">
+    <div class="lab">${esc(label)}</div>
+    ${src ? `<div class="pic"><img src="${esc(src)}" alt="" loading="lazy" onerror="this.remove()"></div>` : ''}
+    <div><div class="nm">${esc(it.name)}</div>${it.base?`<div class="bs">${esc(it.base)}</div>`:''}</div>
+    <label class="tick"><input type="checkbox" data-k="${esc(it.key)}" ${own?'checked':''}> Bought</label></div>`;
+}
+function render(){
+  if (!build) return;
+  const by = Object.fromEntries(build.slots.map(s => [s.slot, s]));
+  $('grid').innerHTML = MAIN.map(([slot, area, label, tall]) => tile(by[slot], label, area, tall)).join('');
+  const rest = build.slots.filter(s => !MAINSET.has(s.slot));
+  const used = new Set();
+  $('extra').innerHTML = GROUPS.map(([g, re]) => {
+    const list = rest.filter(s => !used.has(s) && re.test(s.slot)); list.forEach(s => used.add(s));
+    return list.length ? `<h3>${g}</h3>` + list.map(s => tile(s, s.slot.replace('Gloves Jewel Socket','Gloves jewel').replace(/ Swap$/,' (swap)'))).join('') : '';
+  }).join('');
+  const uniq = [...new Map(build.slots.map(s => [s.item.key, s])).values()];
+  const done = uniq.filter(s => owned[s.item.key]).length;
+  $('pnum').textContent = `${done} / ${uniq.length}`;
+  $('pbar').style.width = uniq.length ? (done / uniq.length * 100) + '%' : '0';
+  $('sumline').textContent = [build.title, build.autoTitle !== build.title && build.autoTitle, uniq.length + ' items'].filter(Boolean).join(' · ');
+  const miss = uniq.filter(s => !owned[s.item.key]);
+  $('shop').innerHTML = miss.length ? miss.map(s => `<li style="--c:${RC[s.item.rarity]}"><span><b>${esc(s.item.name)}</b><small>${esc(s.slot)}${s.item.base?' · '+esc(s.item.base):''}</small></span>
+    <a class="btn" data-key="${esc(s.item.key)}" href="${esc(tradeUrl(s.item))}" target="_blank" rel="noopener">Trade</a></li>`).join('')
+    : `<li class="done">Everything bought. Nice.</li>`;
+  $('demo').textContent = demo ? 'Showing an example build. Ticking an item saves it to your builds.' : '';
+  renderDet();
+}
+function modLi(x, a, id, h, it){
+  const cb = '';
+  if (!a) return `<li>${cb}<span class="ml">${esc(x)}</span></li>`;
+  const pct = rollPct(a), chip = a.aff ? `<span class="chip ${a.aff==='P'?'pre':a.aff==='S'?'suf':'cor'}">${a.aff==='P'?'Prefix':a.aff==='S'?'Suffix':'Corrupted'}${a.aff!=='C'?` · T${a.tier}`:''}</span>` : '';
+  const range = a.range.replace(/\{[^}]*\}/g,'');
+  return `<li>${cb}<span class="ml">${esc(x)}</span><span class="meta">${chip}<span class="rg">${esc(range)}</span>${a.aff && a.aff!=='C' ? `<span class="tn">tier ${a.tier}${a.n?' of '+a.n:''} · lvl ${a.lv}${a.hy?' · hybrid':''}${a.out?' · <b class="out">outside normal range (boosted or changed mod)</b>':''}</span>`:''}</span>
+    ${pct!==null?`<span class="roll" title="Roll ${pct}% of range"><i style="width:${pct}%"></i></span>`:''}</li>`;
+}
+function renderDet(){
+  const s = build?.slots[sel];
+  if (!s) { $('det').innerHTML = '<p class="hint">Click an item to see its mods.</p>'; return; }
+  const it = s.item, src = imgFor(it);
+  const ul = (c, a) => a.length ? `<ul class="${c}">${a.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
+  const mods = (c, a, an, hs, p) => a.length ? `<ul class="${c}">${a.map((x, i) => modLi(x, an && an[i], p + i, hs && hs[i], it)).join('')}</ul>` : '';
+  const ea = it.expA || [], np = ea.filter(a => a && a.aff === 'P').length, ns = ea.filter(a => a && a.aff === 'S').length;
+  const summary = it.rarity === 'RARE' || it.rarity === 'MAGIC' ? `<p class="aff"><span class="chip pre">${np} prefix${np===1?'':'es'}</span><span class="chip suf">${ns} suffix${ns===1?'':'es'}</span>${ea.some(a=>!a)&&D.mods?'<span class="tn">unmatched lines show no tier</span>':''}</p>` : '';
+  $('det').style.setProperty('--c', RC[it.rarity]||RC.NORMAL);
+  $('det').innerHTML = `<div class="dhead">${src?`<img src="${esc(src)}" alt="" onerror="this.remove()">`:''}<div><div class="nm">${esc(it.name)}</div><div class="bs">${esc(it.base||'')} · ${esc(s.slot)} · ${esc(it.rarity.toLowerCase())}</div></div></div>
+    ${tradeBox(it)}${summary}${ul('props', it.props)}${ul('ench', it.ench)}${mods('imp', it.imp, it.impA, it.impH, 'i')}${mods('exp', it.exp, it.expA, it.expH, 'e')}${ul('flag', it.flags)}
+    ${D.mods ? '' : '<p class="tn">Loading mod data…</p>'}`;
+}
+
+// ---------- storage ----------
+const hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return 'b' + h.toString(36) + s.length.toString(36); };
+const lsGet = () => { try { return JSON.parse(localStorage.getItem('poe2gear') || '[]'); } catch { return []; } };
+const lsSet = list => { try { localStorage.setItem('poe2gear', JSON.stringify(list)); } catch {} };
+function fillBuilds(){
+  const opts = saved.map(b => `<option value="${esc(b.id)}"${b.id===docId?' selected':''}>${esc(b.title)}</option>`);
+  if (demo) opts.unshift('<option value="" selected>Example build</option>');
+  $('builds').innerHTML = opts.join('') || '<option value="">No saved builds</option>';
+  $('del').hidden = demo || !saved.some(b => b.id === docId);
+}
+function persist(){
+  if (demo || !build) return;
+  const rec = {id: docId, title: build.title, code: build.code, owned, updated: Date.now()};
+  const i = saved.findIndex(b => b.id === docId); if (i >= 0) saved[i] = rec; else saved.unshift(rec);
+  fillBuilds();
+  clearTimeout(saveT);
+  saveT = setTimeout(async () => {
+    if (db && uid) {
+      try { await db.doc(`data/users/${uid}/${docId}`).set(rec); $('store').textContent = 'Saved to your account'; }
+      catch (e) { $('store').textContent = 'Could not save to account — kept in this browser'; lsSet(saved); }
+    } else { lsSet(saved); $('store').textContent = 'Saved in this browser'; }
+  }, 400);
+}
+async function load(code, keepOwned, asDemo){
+  const xml = await decode(code);
+  build = parseBuild(xml); build.code = code.trim();
+  if (!build.slots.length) throw new Error('No equipped items found in this build');
+  build.slots.forEach(s => annotate(s.item));
+  demo = !!asDemo; docId = hash(build.code); sel = null;
+  const prev = saved.find(b => b.id === docId);
+  build.autoTitle = build.title;
+  if (prev?.title) build.title = prev.title;
+  owned = keepOwned || (prev ? {...prev.owned} : {});
+  $('renf').hidden = true; closeDel();
+  fillBuilds(); render();
+}
+
+// ---------- events ----------
+document.addEventListener('change', e => {
+  const it = build?.slots[sel]?.item, d = e.target.dataset || {};
+  if (it && e.target.closest?.('.trade')) {
+    const s = tstate(it).s, id = e.target.id;
+    if (id === 'tco') { s.corrVal = e.target.value; s.corrOn = true; const cb = $('tcob'); cb.checked = true; cb.closest('.frow').classList.add('on'); }
+    else if (id === 'tcob') { s.corrOn = e.target.checked; e.target.closest('.frow').classList.toggle('on', e.target.checked); }
+    else if (id === 'tp') { minPct = +e.target.value; setPref('poe2minpct', minPct); for (const k in s.f) delete s.f[k].min; }
+    else if (id === 'tt') s.type = e.target.checked;
+    else if (d.f) { (s.f[d.f] ||= {}).on = e.target.checked; e.target.closest('.frow').classList.toggle('on', e.target.checked); }
+    saveTS();
+    if (id === 'tp') { render(); return; }
+    syncLinks(it);
+    return;
+  }
+  const k = e.target.dataset?.k; if (k === undefined) return;
+  if (e.target.checked) owned[k] = true; else delete owned[k];
+  if (demo) { demo = false; }
+  persist(); render();
+});
+document.addEventListener('input', e => {
+  const it = build?.slots[sel]?.item, d = e.target.dataset || {}, id = d.fmin || d.fmax;
+  if (!it || !id) return;
+  const s = tstate(it).s, c = (s.f[id] ||= {});
+  c[d.fmin ? 'min' : 'max'] = e.target.value.trim().replace(',', '.');
+  if (c.on === undefined || !c.on) { c.on = true; const cb = document.querySelector(`[data-f="${id}"]`); if (cb) { cb.checked = true; cb.closest('.frow').classList.add('on'); } }
+  saveTS(); syncLinks(it);
+});
+document.addEventListener('click', e => {
+  if (e.target.id === 'tclear') { const it = build?.slots[sel]?.item; if (it) { const {s, rows} = tstate(it); rows.forEach(r => { const c = (s.f[r.id] ||= {}); c.min = ''; c.max = ''; }); saveTS(); document.querySelectorAll('.trade .fmm').forEach(i => i.value = ''); syncLinks(it); } return; }
+  if (e.target.id === 'treset') { const it = build?.slots[sel]?.item; if (it) { delete TS[it.key]; saveTS(); render(); } return; }
+  if (e.target.closest('.tick, a, select, input, summary, .trade')) return;
+  const t = e.target.closest('.slot[data-i]'); if (!t) return;
+  sel = +t.dataset.i; render();
+  if (innerWidth < 900) $('det').scrollIntoView({behavior:'smooth', block:'start'});
+});
+document.addEventListener('keydown', e => { const t = e.target.closest?.('.slot[data-i]'); if (t && (e.key === 'Enter' || e.key === ' ') && e.target === t) { e.preventDefault(); t.click(); } });
+$('tl').innerHTML = LEAGUES.concat(LEAGUES.includes(league) ? [] : [league]).map(l => `<option${l===league?' selected':''}>${esc(l)}</option>`).join('');
+$('ts').value = status;
+$('tl').onchange = e => { league = e.target.value; setPref('poe2league', league); render(); };
+$('ts').onchange = e => { status = e.target.value; setPref('poe2status', status); render(); };
+$('newb').onclick = () => { $('imp').hidden = false; $('renf').hidden = true; $('code').focus(); };
+$('ren').onclick = () => { if (!build) return; $('renf').hidden = false; $('imp').hidden = true; $('rname').value = build.title; $('rname').select(); $('rname').focus(); };
+$('del').onclick = () => { if (!build || demo) return; $('dname').textContent = build.title; $('delmsg').textContent = ''; $('delmsg').className = 'msg'; $('renf').hidden = true; $('imp').hidden = true; $('delf').showModal(); $('dno').focus(); };
+const closeDel = () => { if ($('delf').open) $('delf').close(); };
+$('dno').onclick = closeDel;
+$('delf').addEventListener('click', e => {
+  if (e.target !== $('delf')) return;
+  const r = $('delf').getBoundingClientRect();
+  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) closeDel();
+});
+$('dyes').onclick = async () => {
+  const id = docId; if (!id) return;
+  clearTimeout(saveT);
+  if (db && uid) {
+    $('delmsg').textContent = 'Deleting…';
+    try { await db.doc(`data/users/${uid}/${id}`).delete(); }
+    catch (e) { $('delmsg').className = 'msg err'; $('delmsg').textContent = 'Could not delete it from your account. Try again.'; return; }
+  }
+  saved = saved.filter(b => b.id !== id); lsSet(saved);
+  closeDel();
+  $('store').textContent = db && uid ? 'Deleted from your account' : 'Deleted from this browser';
+  try { if (saved[0]) await load(saved[0].code, {...saved[0].owned}); else await load(SAMPLE, null, true); } catch (e) { build = null; fillBuilds(); }
+};
+$('rcancel').onclick = () => { $('renf').hidden = true; };
+$('rreset').onclick = () => { $('rname').value = build.autoTitle || build.title; $('rname').focus(); };
+$('renf').onsubmit = e => {
+  e.preventDefault();
+  const name = $('rname').value.trim(); if (!name || !build) return;
+  build.title = name; demo = false; $('renf').hidden = true;
+  persist(); render();
+};
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('renf').hidden = true; });
+$('cancel').onclick = () => { $('imp').hidden = true; $('impmsg').textContent = ''; };
+$('go').onclick = async () => {
+  $('impmsg').className = 'msg'; $('impmsg').textContent = 'Decoding…';
+  try { await load($('code').value); $('imp').hidden = true; $('code').value = ''; $('impmsg').textContent = ''; persist(); }
+  catch (err) { $('impmsg').className = 'msg err'; $('impmsg').textContent = 'Could not read that code. Paste the full export code from Path of Building 2. (' + err.message + ')'; }
+};
+$('builds').onchange = async e => { const b = saved.find(x => x.id === e.target.value); if (b) await load(b.code, {...b.owned}); };
+addEventListener('claude:export', e => build && e.detail.setRows('#shop', build.slots.map(s => ({Slot: s.slot, Item: s.item.name, Base: s.item.base||'', Rarity: s.item.rarity, Bought: owned[s.item.key] ? 'yes' : 'no'}))));
+
+// ---------- boot ----------
+saved = lsGet();
+loadData();
+(saved[0] ? load(saved[0].code, {...saved[0].owned}) : load(SAMPLE, null, true)).catch(() => {});
+(async () => {
+  try {
+    const [d, u] = await Promise.all([window.claude?.use?.('db'), window.claude?.use?.('user')]);
+    if (!d || !u) { $('store').textContent = 'Saving in this browser'; return; }
+    uid = await u.id(); db = d;
+    const snap = await db.collection(`data/users/${uid}`).get();
+    if (snap.metadata?.fromCache && !snap.docs.length) return;
+    const remote = snap.docs.map(x => x.data()).sort((a, b) => b.updated - a.updated);
+    const ids = new Set(remote.map(r => r.id));
+    saved = remote.concat(saved.filter(b => !ids.has(b.id)));
+    $('store').textContent = 'Synced with your account';
+    if (remote.length && (demo || !build)) await load(remote[0].code, {...remote[0].owned});
+    else if (build) { const r = remote.find(x => x.id === docId); if (r) { owned = {...r.owned}; render(); } fillBuilds(); }
+  } catch (e) { $('store').textContent = 'Saving in this browser'; }
+})();
+}
+</script>
+</body>
+</html>

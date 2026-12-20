@@ -1,0 +1,126 @@
+<#
+  Rebuilds the game data in ../data from public sources.
+  Run from the repo root on Windows PowerShell 5.1+:
+      powershell -ExecutionPolicy Bypass -File tools\update-data.ps1
+
+  Sources:
+    - Path of Building Community (PoE2): mod tiers, roll ranges, trade hashes, unique ranges
+      https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2
+    - RePoE (PoE2): base item art paths, unique art paths, item PNGs
+      https://repoe-fork.github.io/poe2/
+
+  Output:
+    data/mods.json      [type, source, tier, tierCount, level, [lines], [tradeHashes]]
+    data/uniques.json   { "Unique Name": ["mod line with (min-max) ranges", ...] }
+    data/images.json    { "u:Unique Name" | "b:Base Name": "Category/number" }
+    data/img/*.json     { number: base64 JPEG } one pack per item category
+#>
+param([string]$Branch = 'dev', [int]$ImageSize = 96, [int]$JpegQuality = 86)
+$ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
+Add-Type -AssemblyName System.Drawing, System.Net.Http
+
+$root = Split-Path -Parent $PSScriptRoot
+$out  = Join-Path $root 'data'
+$tmp  = Join-Path ([IO.Path]::GetTempPath()) ('poe2-gear-data-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+New-Item -ItemType Directory -Force $tmp, "$tmp\uniq", "$out\img" | Out-Null
+$pob = "https://raw.githubusercontent.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/$Branch/src/Data"
+$repoe = 'https://repoe-fork.github.io/poe2'
+
+Write-Host 'Downloading Path of Building data...'
+$src = [ordered]@{ ModItem = 'i'; ModJewel = 'j'; ModCharm = 'c'; ModFlask = 'f'; ModCorrupted = 'x' }
+foreach ($f in $src.Keys) { Invoke-WebRequest "$pob/$f.lua" -OutFile "$tmp\$f.lua" -UseBasicParsing }
+$list = Invoke-RestMethod "https://api.github.com/repos/PathOfBuildingCommunity/PathOfBuilding-PoE2/contents/src/Data/Uniques?ref=$Branch"
+$list | Where-Object { $_.type -eq 'file' -and $_.name -like '*.lua' } | ForEach-Object { Invoke-WebRequest $_.download_url -OutFile "$tmp\uniq\$($_.name)" -UseBasicParsing }
+Write-Host 'Downloading RePoE data...'
+Invoke-WebRequest "$repoe/base_items.min.json" -OutFile "$tmp\base_items.json" -UseBasicParsing
+Invoke-WebRequest "$repoe/uniques.html" -OutFile "$tmp\uniques.html" -UseBasicParsing
+
+# ---------- affixes with tiers and trade hashes ----------
+Write-Host 'Building mods.json...'
+$mods = New-Object System.Collections.Generic.List[object]
+$rx = [regex]'^\s*\["(?<key>[^"]+)"\] = \{ type = "(?<type>[^"]+)", affix = "(?<affix>[^"]*)", (?<lines>(?:"(?:[^"\\]|\\.)*", )+)statOrder = \{[^}]*\}, level = (?<lvl>\d+), group = "(?<grp>[^"]*)"'
+foreach ($f in $src.Keys) {
+  foreach ($l in [IO.File]::ReadLines("$tmp\$f.lua")) {
+    $m = $rx.Match($l); if (!$m.Success) { continue }
+    $t = $m.Groups['type'].Value
+    if ($t -notin 'Prefix', 'Suffix', 'Corrupted') { continue }
+    $lines = @([regex]::Matches($m.Groups['lines'].Value, '"((?:[^"\\]|\\.)*)"') | ForEach-Object { $_.Groups[1].Value })
+    $th = @{}
+    $tm = [regex]::Match($l, 'tradeHashes = \{(.*)\} \}')
+    foreach ($h in [regex]::Matches($tm.Groups[1].Value, '\[(\d+)\] = \{ ((?:"(?:[^"\\]|\\.)*",? ?)+)\}')) {
+      foreach ($s in [regex]::Matches($h.Groups[2].Value, '"((?:[^"\\]|\\.)*)"')) { $th[$s.Groups[1].Value] = $h.Groups[1].Value }
+    }
+    $hs = @($lines | ForEach-Object { if ($th.ContainsKey($_)) { $th[$_] } else { '' } })
+    $mods.Add([pscustomobject]@{ t = $t.Substring(0, 1); s = $src[$f]; g = $m.Groups['grp'].Value; lv = [int]$m.Groups['lvl'].Value; l = $lines; h = $hs })
+  }
+}
+$tpl = { param($s) ($s -replace '\(-?[\d.]+--?[\d.]+\)', '#' -replace '-?\d+(\.\d+)?', '#') }
+$outMods = foreach ($g in ($mods | Group-Object { "$($_.s)|$($_.g)|$($_.t)|" + (& $tpl $_.l[0]) })) {
+  $sorted = @($g.Group | Sort-Object lv -Descending); $i = 0
+  foreach ($m in $sorted) { $i++; , @($m.t, $m.s, $i, $sorted.Count, $m.lv, $m.l, $m.h) }
+}
+[IO.File]::WriteAllText("$out\mods.json", (ConvertTo-Json -Compress -Depth 5 @($outMods)))
+
+# ---------- unique roll ranges ----------
+Write-Host 'Building uniques.json...'
+$uniq = @{}
+foreach ($f in Get-ChildItem "$tmp\uniq\*.lua") {
+  foreach ($b in [regex]::Matches([IO.File]::ReadAllText($f.FullName), '\[\[\s*([\s\S]*?)\]\]')) {
+    $ls = @($b.Groups[1].Value -split "`r?`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+    if ($ls.Count -lt 3) { continue }
+    $ml = @($ls[2..($ls.Count - 1)] | Where-Object { $_ -notmatch '^(Version|League|Implicits|Variant|Selected Variant|Source|Requires|LevelReq|Limited to|Radius|Has Alt Variant)\b' } |
+      ForEach-Object { $_ -replace '\{(tags|range|fractured|crafted|enchant|rune|desecrated)[^}]*\}', '' } | Where-Object { $_ -match '\(' })
+    if ($ml.Count) { $uniq[$ls[0]] = $ml }
+  }
+}
+[IO.File]::WriteAllText("$out\uniques.json", (ConvertTo-Json -Compress -Depth 4 $uniq))
+
+# ---------- item art ----------
+Write-Host 'Collecting image paths...'
+$img = [ordered]@{}
+foreach ($a in [regex]::Matches([IO.File]::ReadAllText("$tmp\uniques.html"), "<a href='([^']+\.png)'>([^<]+)</a>")) {
+  $n = [Net.WebUtility]::HtmlDecode($a.Groups[2].Value); if (!$img.Contains("u:$n")) { $img["u:$n"] = $a.Groups[1].Value }
+}
+$classes = 'Amulet', 'Ring', 'Belt', 'Helmet', 'Body Armour', 'Gloves', 'Boots', 'Shield', 'Focus', 'Quiver', 'Buckler', 'Wand', 'Staff', 'Sceptre', 'One Hand Mace', 'Two Hand Mace', 'Spear', 'Bow', 'Crossbow', 'Quarterstaff', 'Warstaff', 'Claw', 'Dagger', 'Flail', 'One Hand Sword', 'Two Hand Sword', 'One Hand Axe', 'Two Hand Axe', 'Talisman', 'Jewel', 'LifeFlask', 'ManaFlask', 'UtilityFlask', 'Charm', 'AbyssJewel', 'TrapTool'
+$bi = [IO.File]::ReadAllText("$tmp\base_items.json") | ConvertFrom-Json
+foreach ($p in $bi.PSObject.Properties) {
+  $v = $p.Value
+  if ($v.release_state -ne 'released' -or $v.item_class -notin $classes -or !$v.visual_identity.dds_file) { continue }
+  if (!$img.Contains("b:$($v.name)")) { $img["b:$($v.name)"] = $v.visual_identity.dds_file -replace '\.dds$', '.png' }
+}
+$paths = @($img.Values | Sort-Object -Unique)
+Write-Host "Downloading and packing $($paths.Count) images..."
+$enc = [Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq 'image/jpeg' }
+$ep = New-Object Drawing.Imaging.EncoderParameters 1
+$ep.Param[0] = New-Object Drawing.Imaging.EncoderParameter ([Drawing.Imaging.Encoder]::Quality), ([long]$JpegQuality)
+$bg = [Drawing.Color]::FromArgb(28, 23, 17)   # tile background colour in the page
+$http = New-Object System.Net.Http.HttpClient
+$packs = @{}; $ref = @{}; $num = 0; $failed = 0
+for ($k = 0; $k -lt $paths.Count; $k += 24) {
+  $batch = $paths[$k..([Math]::Min($k + 23, $paths.Count - 1))]
+  $tasks = @{}; foreach ($p in $batch) { $tasks[$p] = $http.GetByteArrayAsync("$repoe/$p") }
+  foreach ($p in $batch) {
+    try {
+      $bytes = $tasks[$p].GetAwaiter().GetResult()
+      $srcImg = [Drawing.Image]::FromStream((New-Object IO.MemoryStream(, $bytes)))
+      $s = [Math]::Min([double]1, [double]$ImageSize / [Math]::Max($srcImg.Width, $srcImg.Height))
+      $w = [Math]::Max(1, [int]($srcImg.Width * $s)); $h = [Math]::Max(1, [int]($srcImg.Height * $s))
+      $bmp = New-Object Drawing.Bitmap $w, $h; $g = [Drawing.Graphics]::FromImage($bmp)
+      $g.Clear($bg); $g.InterpolationMode = 'HighQualityBicubic'; $g.DrawImage($srcImg, 0, 0, $w, $h); $g.Dispose(); $srcImg.Dispose()
+      $ms = New-Object IO.MemoryStream; $bmp.Save($ms, $enc, $ep); $bmp.Dispose()
+      $seg = @(($p -replace '^Art/2DItems/', '').Split('/') | Where-Object { $_ -notin 'Uniques', 'Basetypes', 'Basetype', 'Unique' })
+      $cat = (($seg[0..([Math]::Min(1, $seg.Count - 2))]) -join '-') -replace '[^A-Za-z0-9-]', ''
+      if (!$cat) { $cat = 'misc' }
+      if (!$packs.ContainsKey($cat)) { $packs[$cat] = [ordered]@{} }
+      $packs[$cat]["$num"] = [Convert]::ToBase64String($ms.ToArray())
+      $ref[$p] = "$cat/$num"; $num++
+    } catch { $failed++ }
+  }
+}
+Get-ChildItem "$out\img\*.json" | Remove-Item
+foreach ($c in $packs.Keys) { [IO.File]::WriteAllText("$out\img\$c.json", (ConvertTo-Json -Compress $packs[$c])) }
+$idx = [ordered]@{}; foreach ($key in $img.Keys) { if ($ref.ContainsKey($img[$key])) { $idx[$key] = $ref[$img[$key]] } }
+[IO.File]::WriteAllText("$out\images.json", (ConvertTo-Json -Compress $idx))
+Remove-Item -Recurse -Force $tmp
+Write-Host "Done: $($outMods.Count) affix tiers, $($uniq.Count) uniques, $num images in $($packs.Count) packs ($failed failed)."

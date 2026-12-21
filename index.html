@@ -174,6 +174,7 @@ label.frow{grid-template-columns:22px minmax(0,1fr)}
 .frow input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--gold);cursor:pointer}
 .fmm{width:100%;min-height:34px;font-size:16px;background:#0b0907;border:1px solid var(--line);border-radius:6px;padding:4px 6px;color:inherit;text-align:right}
 .fmm::placeholder{color:#5c5142}
+.frow.nov .ft{grid-column:span 3}
 .frow.cor select{grid-column:span 2;min-height:34px;padding:4px 6px;font-size:16px}
 .tr-go{margin-top:4px}
 @media(max-width:420px){.frow{grid-template-columns:22px minmax(0,1fr) 52px 52px}}.done{color:var(--ok)}
@@ -370,10 +371,10 @@ const ranges = s => { const r = []; s.replace(/\{[^}]*\}/g,'').replace(/\((-?[\d
 const fits = (vals, rs) => vals.length === rs.length && vals.every((v, i) => v >= rs[i][0] - 1e-9 && v <= rs[i][1] + 1e-9);
 async function loadData(){
   const get = f => fetch(f).then(r => r.ok ? r.json() : null).catch(() => null);
-  const [img, mods, uniq] = await Promise.all([get('data/images.json'), get('data/mods.json'), get('data/uniques.json')]);
+  const [img, mods, uniq, pas] = await Promise.all([get('data/images.json'), get('data/mods.json'), get('data/uniques.json'), get('data/passives.json')]);
   D.img = img;
   if (mods) { D.mods = new Map(); for (const [t, s, tier, n, lv, lines, hs] of mods) lines.forEach((l, i) => { const k = tpl(l); if (!D.mods.has(k)) D.mods.set(k, []); D.mods.get(k).push({t, s, tier, n, lv, line: l, rs: ranges(l), hy: lines.length > 1, h: (hs || [])[i] || ''}); }); }
-  D.uniq = uniq;
+  D.uniq = uniq; D.pas = pas;
   build && build.slots.forEach(s => annotate(s.item));
   render();
 }
@@ -398,6 +399,8 @@ function kind(it){
   if (/Charm|Thawing|Stone|Antidote|Dousing|Grounding|Golden|Silver|Staunching/.test(b) && it.slotKind === 'charm') return 'c';
   return 'i';
 }
+// "Allocates X" is one trade stat with the passive's tree node id as its option
+const allocHash = l => { const m = l.match(/^Allocates (.+)$/), id = m && D.pas && Object.hasOwn(D.pas, m[1]) ? D.pas[m[1]] : 0; return id ? '2954116742|' + id : ''; };
 function annotate(it){
   if (!D.mods) return;
   const k = kind(it), uniqLines = (it.rarity === 'UNIQUE' || it.rarity === 'RELIC') && D.uniq ? [].concat(D.uniq[it.name] || []) : null;
@@ -414,7 +417,7 @@ function annotate(it){
     return m ? {aff: m.t, tier: m.tier, n: m.n, lv: m.lv, range: m.line, hy: m.hy, v, rs: m.rs, out, h: m.h} : null;
   };
   it.expA = it.exp.map(l => tag(l)); it.impA = it.imp.map(l => tag(l, true));
-  const hashOf = (l, a) => a?.h || ((D.mods.get(tpl(l)) || []).find(m => m.h) || {}).h || '';
+  const hashOf = (l, a) => allocHash(l) || a?.h || ((D.mods.get(tpl(l)) || []).find(m => m.h) || {}).h || '';
   it.expH = it.exp.map((l, i) => hashOf(l, it.expA[i])); it.impH = it.imp.map((l, i) => hashOf(l, it.impA[i]));
 }
 
@@ -469,8 +472,9 @@ function tradeRows(it){
   for (const [grp, l, h, key] of lines) {
     if (!h) continue;
     const v = nums(l), avg = v.length ? v.reduce((s, x) => s + x, 0) / v.length : null, neg = /reduced|less/.test(l);
-    rows.push({id: key, stat: grp + '.stat_' + h, text: l, v: neg ? null : avg, on: !uniq && !neg && !pseudoOn.has(l) && (grp === 'explicit' ? SET.explicit : SET.implicit), kind: grp});
+    rows.push({id: key, stat: grp + '.stat_' + h, text: l, noVal: h.includes('|'), v: neg ? null : avg, on: !uniq && !neg && !pseudoOn.has(l) && (grp === 'explicit' ? SET.explicit : SET.implicit), kind: grp});
   }
+  it.ench.forEach((l, i) => { const h = allocHash(l); if (h) rows.push({id: 'n' + i, stat: 'enchant.stat_' + h, text: l, v: null, on: false, kind: 'enchant', noVal: true}); });
   const il = prop(it, /^Item Level/), q = prop(it, /^Quality/), so = (it.props.find(p => /^Sockets/.test(p)) || '').split(':')[1]?.match(/S/g)?.length;
   if (il) rows.push({id: 'ilvl', text: 'Item level', v: il, on: !uniq && SET.itemFilters, kind: 'item', noPct: true});
   if (q) rows.push({id: 'quality', text: 'Quality', v: q, on: !uniq && SET.itemFilters, kind: 'item', noPct: true});
@@ -518,14 +522,14 @@ function tradeSummary(it){
 }
 function tradeBox(it){
   const {s, rows} = tstate(it);
-  const grp = (k, title) => { const rs = rows.filter(r => r.kind === k); return rs.length ? `<p class="fg">${title}</p>` + rs.map(r => `<div class="frow${r.on?' on':''}">
+  const grp = (k, title) => { const rs = rows.filter(r => r.kind === k); return rs.length ? `<p class="fg">${title}</p>` + rs.map(r => `<div class="frow${r.on?' on':''}${r.noVal?' nov':''}">
       <input type="checkbox" data-f="${r.id}"${r.on?' checked':''} aria-label="Include ${esc(r.text)}">
       <span class="ft">${esc(r.text)}</span>
-      <input class="fmm" data-fmin="${r.id}" value="${esc(r.min)}" placeholder="min" inputmode="decimal" aria-label="Minimum">
-      <input class="fmm" data-fmax="${r.id}" value="${esc(r.max)}" placeholder="max" inputmode="decimal" aria-label="Maximum"></div>`).join('') : ''; };
+      ${r.noVal ? '' : `<input class="fmm" data-fmin="${r.id}" value="${esc(r.min)}" placeholder="min" inputmode="decimal" aria-label="Minimum">
+      <input class="fmm" data-fmax="${r.id}" value="${esc(r.max)}" placeholder="max" inputmode="decimal" aria-label="Maximum">`}</div>`).join('') : ''; };
   return `<details class="trade" open><summary>Trade search <span class="tn" id="tcount">${esc(tradeSummary(it))}</span></summary>
     ${isUnique(it) ? '' : `<label class="frow on"><input type="checkbox" id="tt"${s.type?' checked':''}> <span class="ft">Base type: ${esc(baseOf(it) || 'unknown')}</span></label>`}
-    ${grp('pseudo', 'Totals')}${grp('implicit', 'Implicit')}${grp('explicit', 'Explicit')}${grp('item', 'Item') || '<p class="fg">Item</p>'}
+    ${grp('pseudo', 'Totals')}${grp('enchant', 'Enchant')}${grp('implicit', 'Implicit')}${grp('explicit', 'Explicit')}${grp('item', 'Item') || '<p class="fg">Item</p>'}
     <div class="frow cor${s.corrOn ? ' on' : ''}"><input type="checkbox" id="tcob"${s.corrOn ? ' checked' : ''} aria-label="Include corrupted filter">
       <span class="ft">Corrupted</span>
       <select id="tco" aria-label="Corrupted state"><option value="true"${corrVal(it, s)==='true'?' selected':''}>Yes</option><option value="false"${corrVal(it, s)==='false'?' selected':''}>No</option></select></div>

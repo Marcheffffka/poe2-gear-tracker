@@ -12,6 +12,7 @@
   Output:
     data/mods.json      [type, source, tier, tierCount, level, [lines], [tradeHashes]]
     data/uniques.json   { "Unique Name": ["mod line with (min-max) ranges", ...] }
+    data/passives.json  { "Notable passive": tree node id }
     data/images.json    { "u:Unique Name" | "b:Base Name": "Category/number" }
     data/img/*.json     { number: base64 JPEG } one pack per item category
 #>
@@ -32,6 +33,9 @@ $src = [ordered]@{ ModItem = 'i'; ModJewel = 'j'; ModCharm = 'c'; ModFlask = 'f'
 foreach ($f in $src.Keys) { Invoke-WebRequest "$pob/$f.lua" -OutFile "$tmp\$f.lua" -UseBasicParsing }
 $list = Invoke-RestMethod "https://api.github.com/repos/PathOfBuildingCommunity/PathOfBuilding-PoE2/contents/src/Data/Uniques?ref=$Branch"
 $list | Where-Object { $_.type -eq 'file' -and $_.name -like '*.lua' } | ForEach-Object { Invoke-WebRequest $_.download_url -OutFile "$tmp\uniq\$($_.name)" -UseBasicParsing }
+$trees = Invoke-RestMethod "https://api.github.com/repos/PathOfBuildingCommunity/PathOfBuilding-PoE2/contents/src/TreeData?ref=$Branch"
+$treeVer = $trees | Where-Object { $_.type -eq 'dir' -and $_.name -match '^\d+_\d+$' } | Sort-Object { [version]($_.name -replace '_', '.') } | Select-Object -Last 1 -ExpandProperty name
+Invoke-WebRequest "https://raw.githubusercontent.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/$Branch/src/TreeData/$treeVer/tree.json" -OutFile "$tmp\tree.json" -UseBasicParsing
 Write-Host 'Downloading RePoE data...'
 Invoke-WebRequest "$repoe/base_items.min.json" -OutFile "$tmp\base_items.json" -UseBasicParsing
 Invoke-WebRequest "$repoe/uniques.html" -OutFile "$tmp\uniques.html" -UseBasicParsing
@@ -78,6 +82,26 @@ foreach ($f in Get-ChildItem "$tmp\uniq\*.lua") {
 if ($uniq.Count -lt 300) { throw "Only $($uniq.Count) uniques parsed - nothing more written." }
 $uo = [ordered]@{}; foreach ($k in $uniq.Keys) { $uo[$k] = $uniq[$k] }
 [IO.File]::WriteAllText("$out\uniques.json", (ConvertTo-Json -Compress -Depth 4 $uo))
+
+# ---------- notable and anointable passives, for "Allocates X" trade filters (the trade option id is the tree node id) ----------
+Write-Host "Building passives.json from tree $treeVer..."
+$pas = New-Object 'System.Collections.Generic.SortedDictionary[string,int]' ([StringComparer]::Ordinal)
+$tree = [IO.File]::ReadAllText("$tmp\tree.json") | ConvertFrom-Json
+foreach ($p in $tree.nodes.PSObject.Properties) {
+  $n = $p.Value
+  if ((!$n.isNotable -and !$n.recipe) -or !$n.name -or $n.ascendancyName -or $n.ascendancyId) { continue }
+  $id = [int]$n.skill
+  # same name twice: prefer the node that can be anointed (has a recipe), then the higher id - the one the trade site lists for explicit mods
+  if ($pas.ContainsKey($n.name)) {
+    $old = $tree.nodes."$($pas[$n.name])"
+    if ([bool]$old.recipe -and ![bool]$n.recipe) { continue }
+    if ([bool]$old.recipe -eq [bool]$n.recipe -and $pas[$n.name] -gt $id) { continue }
+  }
+  $pas[$n.name] = $id
+}
+if ($pas.Count -lt 400) { throw "Only $($pas.Count) notable passives parsed - passives.json left unchanged." }
+$po = [ordered]@{}; foreach ($k in $pas.Keys) { $po[$k] = $pas[$k] }
+[IO.File]::WriteAllText("$out\passives.json", (ConvertTo-Json -Compress $po))
 
 # ---------- item art ----------
 Write-Host 'Collecting image paths...'
@@ -128,4 +152,4 @@ foreach ($c in ($packs.Keys | Sort-Object)) { [IO.File]::WriteAllText("$out\img\
 $idx = [ordered]@{}; foreach ($key in $img.Keys) { if ($ref.ContainsKey($img[$key])) { $idx[$key] = $ref[$img[$key]] } }
 [IO.File]::WriteAllText("$out\images.json", (ConvertTo-Json -Compress $idx))
 Remove-Item -Recurse -Force $tmp
-Write-Host "Done: $($outMods.Count) affix tiers, $($uniq.Count) uniques, $num images in $($packs.Count) packs ($failed failed)."
+Write-Host "Done: $($outMods.Count) affix tiers, $($uniq.Count) uniques, $($pas.Count) passives, $num images in $($packs.Count) packs ($failed failed)."

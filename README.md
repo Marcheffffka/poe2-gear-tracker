@@ -13,7 +13,7 @@ A small web page for planning gear in **Path of Exile 2**. Paste a Path of Build
 - **Bought checklist:** tick items as you buy them; progress and a "still to buy" list are kept per build. "Hide bought" (next to the progress bar) collapses bought items to empty slots so you see only what is left.
 - **Trade search links:** opens the official PoE2 trade site with the item's stats filled in.
   - League and listing type (online / instant buyout / any) for the whole page.
-  - For each item: choose which mods are included, edit min / max, pseudo totals (resistances, life, attributes…), base type, item level, quality, rune sockets and corrupted state.
+  - For each item: choose which mods are included, edit min / max, pseudo totals (resistances, life, attributes…), allocated passives (Megalomaniac, amulet anoints), base type, item level, quality, rune sockets and corrupted state.
   - "Clear min/max" and "Reset filters" per item.
 - **Settings** (⚙ in the header): default minimum and maximum (as % of your roll), corrupted filter, which filters are ticked by default on rare items, whether share links include bought ticks, and resets. Defaults never override a filter you changed on an item yourself.
 

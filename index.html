@@ -60,6 +60,10 @@ textarea{width:100%;min-height:90px;background:#0b0907;border:1px solid var(--li
 .sgrid label{color:var(--dim);font-size:14px}
 .sgrid select{min-height:40px;padding:6px 8px}
 @media(max-width:420px){.sgrid{grid-template-columns:1fr}}
+#bk_ask{margin:12px 0 0;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
+#bk_ask[hidden]{display:none}
+#bk_ask p{margin:0 0 8px}
+#bk_msg{margin:8px 0 0!important}
 #setf .setclose{justify-content:flex-end;margin-top:14px}
 #setb span{font-size:16px}
 #shf{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:22px;width:min(520px,calc(100vw - 32px));box-shadow:0 20px 60px rgba(0,0,0,.6)}
@@ -235,6 +239,15 @@ label.frow{grid-template-columns:22px minmax(0,1fr)}
   <label class="shopt"><input type="checkbox" id="s_item"><span>Item level, quality and rune sockets</span></label>
   <p class="fg">Sharing</p>
   <label class="shopt"><input type="checkbox" id="s_share"><span>Include bought ticks in share links</span></label>
+  <p class="fg">Backup</p>
+  <p class="msg">Saves all your builds, bought ticks, trade filters and settings to a file you can restore here or on another device.</p>
+  <div class="bar"><button type="button" id="bk_save">Download backup</button><button type="button" id="bk_open">Restore from file</button><input type="file" id="bk_file" accept=".json,application/json" aria-label="Backup file" hidden></div>
+  <div id="bk_ask" hidden>
+    <p id="bk_info"></p>
+    <p class="msg"><b>Add</b> keeps what you have; if both have the same build, the most recently changed one is used. <b>Replace</b> removes everything you have now and uses only the backup.</p>
+    <div class="bar"><button type="button" id="bk_add" class="pri">Add to my builds</button><button type="button" id="bk_replace" class="danger">Replace everything</button><button type="button" id="bk_cancel">Cancel</button></div>
+  </div>
+  <p class="msg" id="bk_msg" role="status"></p>
   <p class="fg">Reset</p>
   <div class="bar"><button type="button" id="s_resetitems">Clear changes on all items…</button><button type="button" id="s_resetset">Restore default settings</button></div>
   <p class="msg" id="s_msg" role="status"></p>
@@ -767,7 +780,7 @@ $('shnative').onclick = () => { const v = $('shlink').value; if (/^https?:/.test
 // ---------- settings window ----------
 const SETMAP = [['s_min', 'minPct', 'num'], ['s_max', 'maxPct', 'num'], ['s_corr', 'corr', 'str'], ['s_base', 'baseType', 'bool'], ['s_totals', 'totals', 'bool'], ['s_explicit', 'explicit', 'bool'], ['s_implicit', 'implicit', 'bool'], ['s_item', 'itemFilters', 'bool'], ['s_share', 'shareTicks', 'bool']];
 function fillSettings(){ for (const [id, k, ty] of SETMAP) { const el = $(id); if (ty === 'bool') el.checked = !!SET[k]; else el.value = String(SET[k]); } }
-$('setb').onclick = () => { fillSettings(); $('s_msg').textContent = ''; closeMenu(); $('setf').showModal(); $('s_min').focus(); };
+$('setb').onclick = () => { fillSettings(); bkClose(); bkSay(''); $('s_msg').textContent = ''; closeMenu(); $('setf').showModal(); $('s_min').focus(); };
 $('s_close').onclick = () => $('setf').close();
 $('setf').addEventListener('click', e => { if (e.target !== $('setf')) return; const r = $('setf').getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) $('setf').close(); });
 $('setf').addEventListener('change', e => {
@@ -783,6 +796,101 @@ $('s_resetitems').onclick = () => {
   resetArmed = setTimeout(() => { resetArmed = null; $('s_resetitems').textContent = 'Clear changes on all items…'; $('s_msg').textContent = ''; }, 5000);
 };
 $('s_resetset').onclick = () => { Object.assign(SET, SET_DEFAULT); saveSET(); minPct = SET.minPct; fillSettings(); $('s_msg').textContent = 'Default settings restored.'; render(); };
+// ---------- backup file ----------
+const BK_APP = 'poe2-gear-tracker';
+let bkData = null;
+const bkSay = (text, err) => { $('bk_msg').className = err ? 'msg err' : 'msg'; $('bk_msg').textContent = text; };
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+$('bk_save').onclick = async () => {
+  if (!saved.length) { bkSay('Nothing to back up yet. Import a build first.', true); return; }
+  const text = JSON.stringify({app: BK_APP, version: 1, created: new Date().toISOString(), builds: saved, trade: TS, settings: SET, prefs: {league, status, hideOwn}});
+  const d = new Date(), two = n => String(n).padStart(2, '0');
+  const filename = `poe2-gear-backup-${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}.json`;
+  try {
+    if (window.claude?.use) {
+      const dl = await window.claude.use('downloads');
+      if (!dl) throw new Error('unavailable');
+      await dl.save({filename, data: text});
+    } else {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type: 'application/json'})); a.download = filename;
+      document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    }
+    bkSay(`Backup of ${plural(saved.length, 'build')} saved as ${filename}.`);
+  } catch (e) { bkSay('The backup file was not saved.', true); }
+};
+// Reads a backup and keeps only what this page understands, so a damaged or edited file can't break it
+async function readBackup(text){
+  let j; try { j = JSON.parse(text); } catch { throw new Error('This file is not a gear tracker backup.'); }
+  if (!isObj(j) || j.app !== BK_APP || !Array.isArray(j.builds)) throw new Error('This file is not a gear tracker backup.');
+  if (j.version !== 1) throw new Error('This backup was made by a newer version of the page. Reload the page and try again.');
+  const builds = new Map(); let bad = 0;
+  for (const b of j.builds) {
+    try {
+      const code = b.code.trim(), p = parseBuild(await decode(code)); if (!p.slots.length) throw 0;
+      const own = {}; if (isObj(b.owned)) for (const k of Object.keys(b.owned)) if (b.owned[k] === true && k !== '__proto__') own[k] = true;
+      const id = hash(code);
+      builds.set(id, {id, title: typeof b.title === 'string' && b.title.trim() ? b.title.trim().slice(0, 60) : p.title, code, owned: own, updated: Number.isFinite(b.updated) ? Math.min(b.updated, Date.now()) : 0});
+    } catch { bad++; }
+  }
+  if (!builds.size) throw new Error('No readable builds in this backup.');
+  const trade = {}, num = v => typeof v === 'string' ? v.slice(0, 20) : Number.isFinite(v) ? v : undefined;
+  if (isObj(j.trade)) for (const k of Object.keys(j.trade)) {
+    const s = j.trade[k]; if (!isObj(s) || k === '__proto__') continue;
+    const o = {f: {}};
+    if (isObj(s.f)) for (const r of Object.keys(s.f)) { const c = s.f[r]; if (!isObj(c) || r === '__proto__') continue; const n = {}; if (typeof c.on === 'boolean') n.on = c.on; for (const m of ['min', 'max']) if (num(c[m]) !== undefined) n[m] = num(c[m]); o.f[r] = n; }
+    for (const m of ['type', 'corrOn']) if (typeof s[m] === 'boolean') o[m] = s[m];
+    if (s.corrVal === 'true' || s.corrVal === 'false') o.corrVal = s.corrVal;
+    trade[k] = o;
+  }
+  const settings = {}; if (isObj(j.settings)) for (const [id, k, ty] of SETMAP) { const v = j.settings[k]; if (ty === 'bool' ? typeof v === 'boolean' : [...$(id).options].some(o => o.value === String(v))) settings[k] = ty === 'num' ? +v : v; }
+  return {builds: [...builds.values()], bad, trade, settings, prefs: isObj(j.prefs) ? j.prefs : {}, created: new Date(j.created)};
+}
+const bkClose = () => { bkData = null; $('bk_ask').hidden = true; $('bk_file').value = ''; };
+$('bk_open').onclick = () => { bkClose(); bkSay(''); $('bk_file').click(); };
+$('bk_cancel').onclick = () => { bkClose(); bkSay(''); };
+$('bk_file').onchange = async e => {
+  const file = e.target.files[0]; if (!file) return;
+  bkSay('Reading backup...');
+  try {
+    if (file.size > 10e6) throw new Error('This file is too large to be a gear tracker backup.');
+    const b = await readBackup(await file.text()), ticks = b.builds.reduce((n, x) => n + Object.keys(x.owned).length, 0);
+    bkData = b;
+    $('bk_info').textContent = `Backup${isNaN(b.created) ? '' : ' from ' + b.created.toLocaleString()}: ${plural(b.builds.length, 'build')}, ${plural(ticks, 'bought item')}.` + (b.bad ? ` ${plural(b.bad, 'build')} could not be read and will be skipped.` : '');
+    bkSay(''); $('bk_ask').hidden = false; $('bk_ask').scrollIntoView({block: 'nearest'}); $('bk_add').focus();
+  } catch (err) { bkClose(); bkSay(err.message, true); }
+};
+async function restoreBackup(replace){
+  const b = bkData; if (!b) return;
+  const btns = ['bk_add', 'bk_replace', 'bk_cancel'].map($); btns.forEach(x => x.disabled = true);
+  clearTimeout(saveT);
+  const mine = new Map(saved.map(x => [x.id, x]));
+  const use = replace ? b.builds : b.builds.filter(x => !mine.has(x.id) || x.updated > (mine.get(x.id).updated || 0));
+  const next = replace ? b.builds : saved.map(x => use.find(y => y.id === x.id) || x).concat(use.filter(x => !mine.has(x.id)));
+  try {
+    if (db && uid) {   // write first, remove last: a failure half-way never loses a build
+      for (const x of next) await db.doc(`data/users/${uid}/${x.id}`).set(x);
+      if (replace) for (const x of saved) if (!next.some(y => y.id === x.id)) await db.doc(`data/users/${uid}/${x.id}`).delete();
+    }
+  } catch (e) { btns.forEach(x => x.disabled = false); bkSay('Could not save to your account. Try again.', true); return; }
+  saved = next; lsSet(saved);
+  if (replace) {
+    for (const k in TS) delete TS[k];
+    Object.assign(SET, SET_DEFAULT, b.settings); saveSET(); minPct = SET.minPct; fillSettings();
+    if (LEAGUES.includes(b.prefs.league)) { league = b.prefs.league; setPref('poe2league', league); $('tl').value = league; }
+    if (['online', 'securable', 'any'].includes(b.prefs.status)) { status = b.prefs.status; setPref('poe2status', status); $('ts').value = status; }
+    if (typeof b.prefs.hideOwn === 'boolean') { hideOwn = b.prefs.hideOwn; setPref('poe2hideown', hideOwn ? '1' : ''); }
+  }
+  const changed = s => Object.keys(s.f || {}).length || Object.keys(s).length > 1;
+  for (const k in b.trade) if (!TS[k] || !changed(TS[k])) TS[k] = b.trade[k];
+  saveTS(); bkClose(); btns.forEach(x => x.disabled = false);
+  const show = (!demo && saved.find(x => x.id === docId)) || saved[0];
+  await load(show.code, {...show.owned});
+  bkSay(replace ? `Restored ${plural(next.length, 'build')} from the backup.` : use.length ? `Added or updated ${plural(use.length, 'build')}.` : 'You already have everything in this backup.');
+  $('store').textContent = db && uid ? 'Saved to your account' : 'Saved in this browser';
+}
+$('bk_add').onclick = () => restoreBackup(false);
+$('bk_replace').onclick = () => restoreBackup(true);
 // ---------- build menu (Share / Rename / Delete) ----------
 const menuItems = () => [...$('bmlist').querySelectorAll('[role=menuitem]')].filter(b => !b.hidden);
 function openMenu(focusFirst){ const m = $('bmlist'); m.classList.remove('flip'); m.hidden = false; if (m.getBoundingClientRect().left < 8) m.classList.add('flip'); $('bmbtn').setAttribute('aria-expanded', 'true'); if (focusFirst) menuItems()[0]?.focus(); }

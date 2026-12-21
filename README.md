@@ -16,6 +16,7 @@ A small web page for planning gear in **Path of Exile 2**. Paste a Path of Build
   - For each item: choose which mods are included, edit min / max, pseudo totals (resistances, life, attributes…), allocated passives (Megalomaniac, amulet anoints), base type, item level, quality, rune sockets and corrupted state.
   - "Clear min/max" and "Reset filters" per item.
 - **Settings** (⚙ in the header): default minimum and maximum (as % of your roll), corrupted filter, which filters are ticked by default on rare items, whether share links include bought ticks, and resets. Defaults never override a filter you changed on an item yourself.
+- **Backup** (in Settings): download all builds, bought ticks, trade filters and settings as one file, and restore it later or on another device. Restoring can add to what you have or replace it.
 
 Everything is stored in your browser (localStorage). The page makes no outside connections: fonts, item art and game data are all served from this repository. The only external site involved is pathofexile.com, and only when you click a trade link.
 

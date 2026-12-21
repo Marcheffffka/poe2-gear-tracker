@@ -139,6 +139,10 @@ background:#1c1711;border:2px solid var(--c,var(--line));cursor:pointer;text-ali
 #shop li small{color:var(--dim);font-size:13px}
 #shop li b{color:var(--c)}
 #shop button{min-height:36px;padding:6px 10px;font-size:14px;flex:none}
+#shopd summary{cursor:pointer;min-height:36px}
+#shopd summary h2{display:inline;margin:0}
+#shopd summary .tn{margin-left:6px}
+#shopd[open] summary{margin-bottom:6px}
 .slot .pic{flex:1;display:flex;align-items:center;justify-content:center;min-height:48px;padding:2px 0}
 .slot .pic img{max-width:100%;max-height:64px;object-fit:contain}
 .slot.tall .pic img{max-height:150px}
@@ -194,7 +198,7 @@ label.frow{grid-template-columns:22px minmax(0,1fr)}
   <div class="bar">
     <select id="builds" aria-label="Saved builds"></select>
     <div class="menu">
-      <button id="bmbtn" aria-haspopup="menu" aria-expanded="false" aria-controls="bmlist">Build <span aria-hidden="true">▾</span></button>
+      <button id="bmbtn" aria-haspopup="menu" aria-expanded="false" aria-controls="bmlist">Actions <span aria-hidden="true">▾</span></button>
       <div id="bmlist" role="menu" aria-labelledby="bmbtn" hidden>
         <button role="menuitem" id="shr" tabindex="-1">Share link…</button>
         <button role="menuitem" id="ren" tabindex="-1">Rename…</button>
@@ -279,7 +283,7 @@ label.frow{grid-template-columns:22px minmax(0,1fr)}
   </section>
   <div class="side">
     <section class="card det" id="det"><p class="hint">Click an item to see its mods.</p></section>
-    <section class="card"><h2>Still to buy</h2><ul id="shop"></ul><p class="note" id="demo"></p></section>
+    <section class="card"><details id="shopd" open><summary><h2>Still to buy</h2> <span class="tn" id="shopn"></span></summary><ul id="shop"></ul></details><p class="note" id="demo"></p></section>
   </div>
 </div>
 </div>
@@ -585,6 +589,7 @@ function render(){
   $('hideown').checked = hideOwn; $('hidetxt').textContent = hideOwn && done ? `Hide bought (${done} hidden)` : 'Hide bought';
   $('sumline').textContent = [build.title, build.autoTitle !== build.title && build.autoTitle, uniq.length + ' items'].filter(Boolean).join(' · ');
   const miss = uniq.filter(s => !owned[s.item.key]);
+  $('shopn').textContent = miss.length;
   $('shop').innerHTML = miss.length ? miss.map(s => `<li style="--c:${RC[s.item.rarity]}"><span><b>${esc(s.item.name)}</b><small>${esc(s.slot)}${s.item.base?' · '+esc(s.item.base):''}</small></span>
     <a class="btn" data-key="${esc(s.item.key)}" href="${esc(tradeUrl(s.item))}" target="_blank" rel="noopener">Trade</a></li>`).join('')
     : `<li class="done">Everything bought. Nice.</li>`;
@@ -691,6 +696,8 @@ document.addEventListener('keydown', e => { const t = e.target.closest?.('.slot[
 $('tl').innerHTML = LEAGUES.concat(LEAGUES.includes(league) ? [] : [league]).map(l => `<option${l===league?' selected':''}>${esc(l)}</option>`).join('');
 $('ts').value = status;
 $('hideown').onchange = e => { hideOwn = e.target.checked; setPref('poe2hideown', hideOwn ? '1' : ''); render(); };
+$('shopd').open = pref('poe2shop', '1') === '1';
+$('shopd').ontoggle = () => setPref('poe2shop', $('shopd').open ? '1' : '0');
 $('tl').onchange = e => { league = e.target.value; setPref('poe2league', league); render(); };
 $('ts').onchange = e => { status = e.target.value; setPref('poe2status', status); render(); };
 $('newb').onclick = () => { $('imp').hidden = false; $('renf').hidden = true; $('code').focus(); };

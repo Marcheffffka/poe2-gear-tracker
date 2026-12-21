@@ -7,7 +7,7 @@ A small web page for planning gear in **Path of Exile 2**. Paste a Path of Build
 ## Features
 
 - **Import a build:** paste a Path of Building 2 export code (*Export → Generate → Copy*). Several builds can be kept; the **Actions** menu next to the build picker has Share link, Rename and Delete.
-- **Share a build:** *Build → Share link* makes a link that opens this page with the build loaded. The build travels inside the link (after `#`), so it is never uploaded anywhere. Your bought ticks can be included too (on by default); they show for anyone who has not saved that build yet.
+- **Share a build:** *Actions → Share link* makes a link that opens this page with the build loaded. The build travels inside the link (after `#`), so it is never uploaded anywhere. Your bought ticks can be included too (on by default); they show for anyone who has not saved that build yet.
 - **Equipment layout:** weapons, armour, jewellery, charms, flasks, weapon swap and socketed tree jewels.
 - **Item details:** item art, prefix / suffix / corrupted labels, tier (T1 = best), the roll range of each mod and how good your roll is.
 - **Bought checklist:** tick items as you buy them; progress and a "still to buy" list are kept per build. "Hide bought" (next to the progress bar) collapses bought items to empty slots so you see only what is left.
@@ -39,6 +39,10 @@ powershell -ExecutionPolicy Bypass -File tools\update-data.ps1
 ```
 
 It downloads the latest Path of Building 2 mod and unique files and the RePoE item art, then rewrites `data/`.
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
 
 ## Credits and data sources
 

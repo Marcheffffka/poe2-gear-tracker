@@ -95,7 +95,8 @@ First public release.
 - Bought checklist with progress and a "Still to buy" list.
 - Trade site links with selectable mods, minimum and maximum values, and league, listing and corrupted filters.
 
-[Unreleased]: https://github.com/Marcheffffka/poe2-gear-tracker/compare/60c4af4...main
+[Unreleased]: https://github.com/Marcheffffka/poe2-gear-tracker/compare/788e90e...main
+[1.8.0]: https://github.com/Marcheffffka/poe2-gear-tracker/compare/60c4af4...788e90e
 [1.7.0]: https://github.com/Marcheffffka/poe2-gear-tracker/compare/9eb5e8e...60c4af4
 [1.6.0]: https://github.com/Marcheffffka/poe2-gear-tracker/compare/dbf6e66...9eb5e8e
 [1.5.0]: https://github.com/Marcheffffka/poe2-gear-tracker/compare/dc4fd61...dbf6e66

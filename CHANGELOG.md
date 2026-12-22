@@ -12,6 +12,12 @@ Daily automatic game-data updates do not get a version of their own.
 
 ## [Unreleased]
 
+## [1.8.1] - 2026-12-22
+
+### Fixed
+
+- Trade filters now use the local or global version of a mod to match the item type (accuracy, attack speed, critical hit chance and spirit on weapons; armour, evasion and energy shield on armour; block chance on shields). Local mods are marked "(local)" in the filter list. Tiers for these mods follow the same rule.
+
 ## [1.8.0] - 2026-12-22
 
 ### Added
@@ -95,7 +101,8 @@ First public release.
 - Bought checklist with progress and a "Still to buy" list.
 - Trade site links with selectable mods, minimum and maximum values, and league, listing and corrupted filters.
 
-[Unreleased]: https://github.com/Marcheffffka/poe2-gear-tracker/compare/788e90e...main
+[Unreleased]: https://github.com/Marcheffffka/poe2-gear-tracker/compare/5583a80...main
+[1.8.1]: https://github.com/Marcheffffka/poe2-gear-tracker/compare/788e90e...5583a80
 [1.8.0]: https://github.com/Marcheffffka/poe2-gear-tracker/compare/60c4af4...788e90e
 [1.7.0]: https://github.com/Marcheffffka/poe2-gear-tracker/compare/9eb5e8e...60c4af4
 [1.6.0]: https://github.com/Marcheffffka/poe2-gear-tracker/compare/dbf6e66...9eb5e8e

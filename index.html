@@ -210,7 +210,7 @@ label.frow{grid-template-columns:22px minmax(0,1fr)}
   </div>
   <div class="bar trset">
     <label>Trade league <select id="tl"></select></label>
-    <label>Listed <select id="ts"><option value="online">Online sellers</option><option value="securable">Instant buyout</option><option value="any">Any</option></select></label>  </div>
+    <label>Listed <select id="ts"><option value="available">Instant Buyout and In Person</option><option value="securable">Instant Buyout</option><option value="onlineleague">In Person (Online in League)</option><option value="online">In Person (Online)</option><option value="any">Any</option></select></label>  </div>
 </header>
 
 <form id="renf" class="card" hidden>
@@ -530,7 +530,8 @@ function syncLinks(it){
   $('tlink').href = u; $('tcount').textContent = tradeSummary(it);
   document.querySelectorAll('#shop a[data-key]').forEach(a => { if (a.dataset.key === it.key) a.href = u; });
 }
-let status = pref('poe2status', 'online');
+const STATUSES = [...$('ts').options].map(o => o.value);
+let status = pref('poe2status', 'available'); if (!STATUSES.includes(status)) status = 'available';
 // Corrupted filter: per item, off by default; its value starts as the item's own state
 const corrVal = (it, s) => s.corrVal || (it.flags.includes('Corrupted') ? 'true' : 'false');
 function tradeSummary(it){
@@ -885,7 +886,7 @@ async function restoreBackup(replace){
     for (const k in TS) delete TS[k];
     Object.assign(SET, SET_DEFAULT, b.settings); saveSET(); minPct = SET.minPct; fillSettings();
     if (LEAGUES.includes(b.prefs.league)) { league = b.prefs.league; setPref('poe2league', league); $('tl').value = league; }
-    if (['online', 'securable', 'any'].includes(b.prefs.status)) { status = b.prefs.status; setPref('poe2status', status); $('ts').value = status; }
+    if (STATUSES.includes(b.prefs.status)) { status = b.prefs.status; setPref('poe2status', status); $('ts').value = status; }
     if (typeof b.prefs.hideOwn === 'boolean') { hideOwn = b.prefs.hideOwn; setPref('poe2hideown', hideOwn ? '1' : ''); }
   }
   const changed = s => Object.keys(s.f || {}).length || Object.keys(s).length > 1;

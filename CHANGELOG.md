@@ -12,6 +12,16 @@ Daily automatic game-data updates do not get a version of their own.
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-22
+
+### Added
+
+- "Listed" has the same five choices as the trade site: Instant Buyout and In Person, Instant Buyout, In Person (Online in League), In Person (Online), and Any.
+
+### Changed
+
+- "Listed" starts on Instant Buyout and In Person, like the trade site. A choice you made earlier is kept.
+
 ## [1.7.0] - 2026-12-21
 
 ### Added

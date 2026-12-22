@@ -418,24 +418,50 @@ function kind(it){
 }
 // "Allocates X" is one trade stat with the passive's tree node id as its option
 const allocHash = l => { const m = l.match(/^Allocates (.+)$/), id = m && D.pas && Object.hasOwn(D.pas, m[1]) ? D.pas[m[1]] : 0; return id ? '2954116742|' + id : ''; };
+// Mods with the same wording but two trade stats: local (changes the item itself) and global.
+// Which one it is depends only on the item type. [wording]: [global id, local id, item types where it is local]
+const WEAPON = /^(Weapons-|Offhand-Talismans)/, ARMOUR = /^(Armours-|Offhand-Shields|Offhand-Foci)/, SHIELD = /^Offhand-Shields/;
+const LOCAL = {
+  '# to accuracy rating': ['803737631', '691932474', WEAPON],
+  '#% increased attack speed': ['681332047', '210067635', WEAPON],
+  '#% increased critical hit chance': ['587431675', '2375316951', WEAPON],
+  '#% increased spirit': ['1416406066', '3984865854', WEAPON],
+  '# to armour': ['809229260', '3484657501', ARMOUR],
+  '# to evasion rating': ['2144192055', '53045048', ARMOUR],
+  '# to maximum energy shield': ['3489782002', '4052037485', ARMOUR],
+  '#% increased armour': ['2866361420', '1062208444', ARMOUR],
+  '#% increased evasion rating': ['2106365538', '124859000', ARMOUR],
+  '#% increased block chance': ['4147897060', '2481353198', SHIELD],
+};
+const itemCat = it => { const b = baseOf(it); return (D.img && D.img['b:' + b] || '').split('/')[0]; };
+// {want, other, local} for such a mod on this item, or null when it has no twin or the item type is unknown.
+// The trade site lists no local version for implicits.
+function localPick(line, cat, imp){
+  const p = Object.hasOwn(LOCAL, tpl(line)) && LOCAL[tpl(line)];
+  if (!p || !cat) return null;
+  const local = !imp && p[2].test(cat);
+  return {want: p[local ? 1 : 0], other: p[local ? 0 : 1], local};
+}
 function annotate(it){
   if (!D.mods) return;
-  const k = kind(it), uniqLines = (it.rarity === 'UNIQUE' || it.rarity === 'RELIC') && D.uniq ? [].concat(D.uniq[it.name] || []) : null;
+  const cat = itemCat(it), k = kind(it), uniqLines = (it.rarity === 'UNIQUE' || it.rarity === 'RELIC') && D.uniq ? [].concat(D.uniq[it.name] || []) : null;
   const tag = (line, imp) => {
     const t = tpl(line), v = nums(line).map(Math.abs);
     if (uniqLines) { const u = uniqLines.find(l => tpl(l) === t && fits(v, ranges(l))) || uniqLines.find(l => tpl(l) === t); return u ? {range: u.replace(/\{[^}]*\}/g,''), v, rs: ranges(u)} : null; }
-    const c = (D.mods.get(t) || []).filter(m => fits(v, m.rs) && (!imp || m.s === 'x')).sort((a, b) => a.hy - b.hy);
+    const lp = localPick(line, cat, imp), pool = (D.mods.get(t) || []).filter(m => !lp || m.h !== lp.other);
+    const c = pool.filter(m => fits(v, m.rs) && (!imp || m.s === 'x')).sort((a, b) => a.hy - b.hy);
     let m = c.find(m => m.s === k) || c.find(m => m.s === 'x') || c[0], out = false;
     if (!m && !imp && v.length) {
-      const near = (D.mods.get(t) || []).filter(m => m.s === k && m.rs.length === v.length);
+      const near = pool.filter(m => m.s === k && m.rs.length === v.length);
       const dist = m => m.rs.reduce((s, r, i) => s + Math.max(0, r[0] - v[i], v[i] - r[1]) / Math.max(1, r[1]), 0);
       m = near.sort((a, b) => dist(a) - dist(b))[0]; out = !!m;
     }
     return m ? {aff: m.t, tier: m.tier, n: m.n, lv: m.lv, range: m.line, hy: m.hy, v, rs: m.rs, out, h: m.h} : null;
   };
   it.expA = it.exp.map(l => tag(l)); it.impA = it.imp.map(l => tag(l, true));
-  const hashOf = (l, a) => allocHash(l) || a?.h || ((D.mods.get(tpl(l)) || []).find(m => m.h) || {}).h || '';
-  it.expH = it.exp.map((l, i) => hashOf(l, it.expA[i])); it.impH = it.imp.map((l, i) => hashOf(l, it.impA[i]));
+  const hashOf = (l, a, imp) => allocHash(l) || localPick(l, cat, imp)?.want || a?.h || ((D.mods.get(tpl(l)) || []).find(m => m.h) || {}).h || '';
+  it.expH = it.exp.map((l, i) => hashOf(l, it.expA[i])); it.impH = it.imp.map((l, i) => hashOf(l, it.impA[i], true));
+  it.expL = it.exp.map(l => !!localPick(l, cat)?.local);
 }
 
 // ---------- trade links (official PoE2 trade site, prefilled search) ----------
@@ -489,7 +515,7 @@ function tradeRows(it){
   for (const [grp, l, h, key] of lines) {
     if (!h) continue;
     const v = nums(l), avg = v.length ? v.reduce((s, x) => s + x, 0) / v.length : null, neg = /reduced|less/.test(l);
-    rows.push({id: key, stat: grp + '.stat_' + h, text: l, noVal: h.includes('|'), v: neg ? null : avg, on: !uniq && !neg && !pseudoOn.has(l) && (grp === 'explicit' ? SET.explicit : SET.implicit), kind: grp});
+    rows.push({id: key, stat: grp + '.stat_' + h, text: l, local: grp === 'explicit' && !!it.expL?.[+key.slice(1)], noVal: h.includes('|'), v: neg ? null : avg, on: !uniq && !neg && !pseudoOn.has(l) && (grp === 'explicit' ? SET.explicit : SET.implicit), kind: grp});
   }
   it.ench.forEach((l, i) => { const h = allocHash(l); if (h) rows.push({id: 'n' + i, stat: 'enchant.stat_' + h, text: l, v: null, on: false, kind: 'enchant', noVal: true}); });
   const il = prop(it, /^Item Level/), q = prop(it, /^Quality/), so = (it.props.find(p => /^Sockets/.test(p)) || '').split(':')[1]?.match(/S/g)?.length;
@@ -542,7 +568,7 @@ function tradeBox(it){
   const {s, rows} = tstate(it);
   const grp = (k, title) => { const rs = rows.filter(r => r.kind === k); return rs.length ? `<p class="fg">${title}</p>` + rs.map(r => `<div class="frow${r.on?' on':''}${r.noVal?' nov':''}">
       <input type="checkbox" data-f="${r.id}"${r.on?' checked':''} aria-label="Include ${esc(r.text)}">
-      <span class="ft">${esc(r.text)}</span>
+      <span class="ft">${esc(r.text)}${r.local ? ' <span class="tn" title="Changes this item only, not your character">(local)</span>' : ''}</span>
       ${r.noVal ? '' : `<input class="fmm" data-fmin="${r.id}" value="${esc(r.min)}" placeholder="min" inputmode="decimal" aria-label="Minimum">
       <input class="fmm" data-fmax="${r.id}" value="${esc(r.max)}" placeholder="max" inputmode="decimal" aria-label="Maximum">`}</div>`).join('') : ''; };
   return `<details class="trade" open><summary>Trade search <span class="tn" id="tcount">${esc(tradeSummary(it))}</span></summary>
